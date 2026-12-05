@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#103e31">
+<meta name="description" content="Scacco Sprint. Allenati con 31 posizioni, ripassa gli errori e costruisci il tuo laboratorio di scacchi offline.">
+<title>Scacco Sprint · Laboratorio di scacchi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2217%22%20fill%3D%22%23103e31%22%2F%3E%3Cpath%20d%3D%22M18%2048h32l-3-5c0-4%203-11%203-18%200-9-6-15-14-15l-4-3-2%208-12%2010-5%2010%206%205%209-7%206-1c-1%206-6%209-13%2011z%22%20fill%3D%22%23d9f888%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2220%22%20r%3D%222%22%20fill%3D%22%23103e31%22%2F%3E%3Cpath%20d%3D%22M16%2051h35v4H16z%22%20fill%3D%22%23d9f888%22%2F%3E%3C%2Fsvg%3E%0A">
+
+<style>:root{color-scheme:light;--bg:#f5f7f4;--paper:#fff;--ink:#152820;--muted:#5b6e63;--line:#e1e8e1;--forest:#123f32;--green:#1c674e;--mint:#e8f2e9;--lime:#daf78e;--amber:#995919;--lav:#eceaf8;--radius:16px;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-width:320px;line-height:1.5}button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #70a846;outline-offset:3px}button[disabled]{cursor:default;opacity:.45}[hidden]{display:none!important}h1,h2,h3,p{margin:0}h1,h2,h3,strong{font-weight:760}svg{display:block}svg.ui-icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}.skip{position:fixed;z-index:20;left:10px;top:-80px;padding:10px 14px;background:#fff}.skip:focus{top:10px}.piece-sprites{position:absolute;width:0;height:0;overflow:hidden}
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}.sidebar{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:27px 19px 21px;z-index:4}.brand{display:flex;gap:11px;align-items:center;padding:0 5px}.brand-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:var(--forest);color:var(--lime)}.brand-icon svg{height:24px;width:24px}.brand strong{display:block;font-size:1.24rem;letter-spacing:-.055em;line-height:1.16;white-space:nowrap}.brand strong span{color:#55843c}.brand small{display:block;margin-top:4px;font-size:.77rem;color:var(--muted);white-space:nowrap}.nav-wrap{margin-top:37px}.nav-group+.nav-group{margin-top:26px}.nav-group>p{font-size:.72rem;letter-spacing:.12em;font-weight:780;color:#697b70;padding:0 11px;margin-bottom:7px}.nav-link{min-height:43px;display:flex;align-items:center;gap:11px;border-radius:9px;padding:7px 11px;color:#41584c;font-size:.91rem;font-weight:620;white-space:nowrap}.nav-link:hover{background:#f3f7f3}.nav-link[aria-current=page]{background:#e5f1e7;color:#18563e;font-weight:750}.nav-link .nav-count{margin-left:auto;padding:0 6px;line-height:20px;font-size:.72rem;border-radius:6px;background:#f0f3ed;color:#436a50}.sidebar-foot{margin-top:auto;border-top:1px solid var(--line);padding:15px 5px 0;color:var(--muted)}.offline-mark{display:flex;align-items:center;gap:8px;color:#286148;font-weight:730;font-size:.86rem}.offline-mark>span:last-child{margin-left:auto}.offline-mark svg{width:16px;height:16px}.offline-led{width:7px;height:7px;border-radius:50%;background:#418761;box-shadow:0 0 0 3px #e8f3e9;margin-left:2px}.sidebar-foot p{font-size:.78rem;margin-top:7px}.download{margin-top:13px;padding:0;border:0;background:none;color:#315a48;font-size:.79rem;font-weight:740;display:flex;align-items:center;gap:7px;text-align:left}.download svg{width:15px;height:15px}.download:hover{text-decoration:underline}
+.topbar{height:65px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;gap:12px}.top-location,.top-actions{display:flex;align-items:center;gap:10px}.top-location{font-size:.85rem;font-weight:680}.top-app{color:var(--muted);font-weight:540}.crumb-sep svg{width:14px;height:14px;color:#77827a}.demo-label,.icon-btn{background:white;border:1px solid var(--line);border-radius:8px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#456256;font-size:.78rem;font-weight:670;padding:5px 10px}.demo-label{background:#f5f8f3}.demo-label:hover,.icon-btn:hover{border-color:#7fa78e;background:#edf5ee}.demo-label svg,.icon-btn svg{height:17px;width:17px}.mobile-toggle{display:none}
+main{max-width:1500px;margin:auto;padding:29px 34px 40px}main:focus{outline:none}.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}.page-head h1{font-size:clamp(1.9rem,3.2vw,2.55rem);letter-spacing:-.055em;line-height:1.15}.page-head p{color:var(--muted);margin-top:6px;font-size:.94rem}
+.hero{position:relative;display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;min-height:277px;border-radius:18px;background:#133e32;color:#fff;margin-bottom:22px;isolation:isolate}.hero-copy{padding:29px clamp(23px,3vw,42px) 30px;position:relative;z-index:2}.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.73rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#d8ee96}.eyebrow svg{height:16px;width:16px}.hero h2{font-size:clamp(2.25rem,4.35vw,4.45rem);line-height:1.01;letter-spacing:-.065em;margin:13px 0 10px}.hero h2 em{font-style:normal;color:var(--lime)}.hero p{color:#d4e5dc;max-width:340px;font-size:.96rem;line-height:1.45}.hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:20px}.hero-visual{position:relative;display:grid;place-items:center;min-height:100%;pointer-events:none;background:radial-gradient(ellipse at 52% 58%,#397659 1%,#1f523e 47%,transparent 76%)}.hero-art{position:absolute;inset:0;width:100%;height:100%;color:#9eca9c;opacity:.31}.hero-tile{width:218px;position:absolute;top:50%;left:49%;transform:translate(-50%,-50%) rotate(-10deg);padding:8px;background:#c6deadc9;border:1px solid #d5efbe;border-radius:12px;box-shadow:10px 16px 0 #092a218c,18px 28px 42px #09291f}.hero-tile .chessboard{border-radius:5px}.hero-tile .sq{padding:0}.hero-tile .sq:before,.hero-tile .sq:after{display:none}.hero-tile .sq.light{background:#dce9bd}.hero-tile .sq.dark{background:#799f75}.hero-tile .sq.featured{background:#d9f788}.hero-feature{position:absolute;right:9%;bottom:11%;background:#092e24e8;border:1px solid #69917d;color:#e5f2e7;padding:6px 10px;border-radius:7px;font-size:.72rem;letter-spacing:.03em;display:flex;align-items:center;gap:6px}.hero-feature svg{height:14px;width:14px;color:var(--lime)}
+.btn{border:1px solid transparent;background:#f1f5ef;color:#244b39;border-radius:8px;min-height:39px;padding:8px 13px;font-size:.88rem;font-weight:730;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;line-height:1.2}.btn:hover{background:#e5efe4}.btn svg{height:17px;width:17px}.btn.primary{background:#205c46;color:white}.btn.primary:hover{background:#134834}.btn.lime{background:var(--lime);color:#163623}.btn.lime:hover{background:#edffb9}.btn.outline{background:white;border-color:#dce6dc}.btn.outline:hover{background:#f1f7ef}.btn.ghost{background:#ffffff0b;border-color:#6b9280;color:#fff}.btn.ghost:hover{background:#ffffff1f}.btn.link{background:transparent;padding:5px 1px;min-height:32px;color:#275e46}.btn.link:hover{text-decoration:underline}.btn.small{min-height:33px;padding:5px 8px;font-size:.78rem}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:23px}.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);min-width:0}.metric{padding:14px 15px 13px}.metric-top{display:flex;align-items:center;gap:8px;color:#435b4e;font-size:.84rem;font-weight:690;line-height:1.2}.tile{background:#e7f2e8;color:#26644b;border-radius:8px;width:33px;height:33px;display:inline-grid;place-items:center;flex:none}.tile svg{width:18px;height:18px}.tile.amber{background:#fbf0dc;color:#8b531e}.tile.blue{background:#e6eff5;color:#305d79}.tile.lav{background:var(--lav);color:#5d5088}.metric-value{display:flex;align-items:baseline;gap:4px;margin:6px 0 1px;font-size:1.8rem;font-weight:790;letter-spacing:-.055em;line-height:1.16}.metric-value>small{font-size:.98rem;letter-spacing:0;color:var(--muted);font-weight:650}.metric-sub{font-size:.76rem;color:var(--muted);margin-top:6px;min-height:18px}.progress{height:6px;background:#e7efe7;border-radius:9px;overflow:hidden;margin-top:8px}.progress>span{display:block;height:100%;border-radius:9px;background:#448468}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.section-head h2,.panel h2{font-size:1.21rem;letter-spacing:-.026em}.section-head p,.panel .desc{font-size:.88rem;color:var(--muted);margin-top:2px}.mode-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-bottom:23px}.mode-card{text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:13px;color:inherit;min-height:106px;gap:6px;width:100%}.mode-card:hover{border-color:#8eb59b;background:#fafff9;box-shadow:0 3px 12px #163f2710}.mode-card strong{font-size:.94rem;line-height:1.25}.mode-card small{font-size:.76rem;color:var(--muted);line-height:1.35}.mode-card .tile{width:31px;height:31px}
+.split{display:grid;grid-template-columns:1.08fr .92fr;gap:15px}.panel{padding:17px 18px}.clean-list{list-style:none;padding:0;margin:9px 0 0}.clean-list>li+li{border-top:1px solid #e9eee9}.row{display:flex;align-items:center;gap:10px;padding:9px 0}.row-main{flex:1;min-width:0}.row-main strong{display:block;font-size:.89rem}.row-main small{display:block;font-size:.78rem;color:var(--muted)}.stack{display:grid;gap:15px}.muted{color:var(--muted)}.empty{padding:22px 15px;color:var(--muted);text-align:center}.pill{border-radius:6px;background:#edf2ec;color:#415f4d;font-size:.79rem;font-weight:680;padding:3px 7px;line-height:1.33;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pill.good,.pill.base{background:#e6f2e9;color:#236045}.pill.warn,.pill.intermedio{background:#f9eddc;color:#864c14}.pill.bad,.pill.avanzato{background:#fae9e6;color:#953f36}.pill.hyp{background:#eeebfa;color:#5e5089}.pill.info{background:#e6eff5;color:#315a74}.pill .ui-icon{height:14px;width:14px}
+.board-card{padding:14px;align-self:start}.board-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;font-weight:720;font-size:.89rem}.board-head span.turn-dot{display:inline-block;width:11px;height:11px;border:1px solid #799688;border-radius:50%;vertical-align:0;margin-right:5px;background:white}.board-head span.turn-dot.black{background:#203b31}.chessboard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#c8deb9}.sq{min-width:0;min-height:0;aspect-ratio:1;position:relative;border:0;margin:0;border-radius:0;display:grid;place-items:center;padding:1px;isolation:isolate}.sq.light{background:#e1ebd4;color:#3e644d}.sq.dark{background:#7ea48a;color:#133d2c}.sq.last{background:#c3db76}.sq.selected,.sq.target:hover{box-shadow:inset 0 0 0 3px #254d38;background:#d6ed86}.sq.wrong{background:#e4aa91}.sq:focus-visible{outline-offset:-3px;z-index:2}.sq[disabled]{opacity:1}.sq[data-rank]::before,.sq[data-file]::after{content:attr(data-rank);position:absolute;z-index:1;top:2px;left:3px;font-size:clamp(.57rem,1.18vw,.75rem);font-weight:800;pointer-events:none}.sq[data-file]::after{content:attr(data-file);inset:auto 3px 0 auto}.piece{width:88%;height:88%;pointer-events:none;filter:drop-shadow(0 1px 0 #18372445)}.piece.white{--fill:#fffdf1;--stroke:#263e33;--band:#425749;--eye:#263e33}.piece.black{--fill:#223831;--stroke:#f8f4dd;--band:#bdcaba;--eye:#edeedc}.piece-shape{fill:var(--fill);stroke:var(--stroke);stroke-width:2.1;stroke-linejoin:round}.piece-band,.piece-trim{fill:none;stroke:var(--band);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.piece-trim{stroke-width:1.25}.piece-eye{fill:var(--eye)}
+.detail-grid{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.06fr);gap:17px;align-items:start}.detail-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}.detail-grid .panel h2{margin-bottom:6px}.detail-grid .panel p+p{margin-top:9px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.info-box{border-radius:8px;background:#f1f5ec;padding:10px 12px;margin-top:10px;color:#254b39;font-size:.9rem}.info-box.bad{background:#faebe7;color:#8e3e35}.info-box.good{background:#e9f4e9;color:#225e43}.info-box b{display:block;margin-bottom:4px}.timer{margin-left:auto;font-variant-numeric:tabular-nums}.timer.urgent{background:#fae9e6;color:#963f34}.session-counter{font-size:.83rem;color:var(--muted);font-weight:650}.session-summary{max-width:650px}.choice{display:block;text-align:left;width:100%;margin-top:7px;justify-content:flex-start}
+.filters{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:13px;margin-bottom:12px}.field{display:grid;gap:4px;flex:1;min-width:136px;color:#40594b;font-weight:670;font-size:.84rem}.field.span{grid-column:1/-1}.field :is(select,input,textarea){width:100%;border:1px solid #cfddd0;border-radius:8px;padding:8px 10px;min-height:40px;background:#fff;color:var(--ink);font-weight:450}.field select{appearance:none;padding-right:27px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23405d50' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") right 6px center/17px no-repeat}.field textarea{resize:vertical;min-height:94px}.table-wrap{overflow:auto}.data-table{border-collapse:collapse;width:100%;text-align:left;font-size:.88rem}.data-table th{font-size:.76rem;color:#4a6053;background:#f8faf7;letter-spacing:.025em}.data-table :is(td,th){padding:10px 13px;border-bottom:1px solid #e9eee9;white-space:nowrap}.data-table td:nth-child(2){white-space:normal;min-width:160px}.data-table tr:last-child td{border-bottom:0}.data-table a{font-weight:730;color:#245e45}.data-table a:hover{text-decoration:underline}.mini-board{width:47px}.mini-board .chessboard{border-radius:4px}.mini-board .sq{padding:0}.mini-board .piece{width:100%;height:100%}.mini-board .sq:before,.mini-board .sq:after{display:none}.legend{color:var(--muted);font-size:.85rem;margin:2px 0 10px}.bar-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(40px,2fr) auto;align-items:center;gap:9px;margin-top:12px;font-size:.83rem}.bar-row .progress{margin:0;height:9px}.bar-row b{font-variant-numeric:tabular-nums}.tag-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.version-columns,.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.version-selects{margin:12px 0}.version-columns ul{padding-left:20px;margin:8px 0}.entry{padding:13px 0;overflow-wrap:anywhere}.entry h3{font-size:1rem}.entry p,.entry small{margin-top:5px}.entry p{white-space:pre-wrap;font-size:.9rem}.entry .note-meta{font-size:.79rem;color:var(--muted)}.entry details{font-size:.86rem;margin-top:8px}.tablist{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.tablist [aria-pressed=true]{background:#def0e1;border-color:#a9cbb1;color:#235b43}.priority{font-weight:760;font-size:.78rem;color:#536c5d}.footnote{font-size:.82rem;color:var(--muted);margin-top:12px}.card section+.entry{border-top:1px solid var(--line)}
+dialog{border:1px solid #d8e5d9;border-radius:15px;padding:0;max-height:88vh;width:min(585px,calc(100% - 26px));color:var(--ink);background:#fff;box-shadow:0 20px 70px #182c2370}dialog::backdrop{background:#10291f88}.dialog-body{padding:19px}.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.dialog-head h2{font-size:1.27rem}.toast{background:#1b503d;color:white;position:fixed;z-index:12;right:16px;bottom:16px;max-width:min(430px,calc(100% - 32px));padding:10px 13px;border-radius:8px;box-shadow:0 4px 20px #112d2450;font-size:.9rem}
+@media(max-width:1190px){.shell{grid-template-columns:218px minmax(0,1fr)}.sidebar{padding-inline:14px}main,.topbar{padding-inline:24px}.hero-tile{width:199px}.hero-feature{right:6%}.metric{padding-inline:12px}}
+@media(max-width:975px){.metric-top{align-items:flex-start;flex-direction:column;gap:6px}.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-tile{width:172px}.hero-feature{display:none}}
+@media(max-width:760px){.shell{display:block}.sidebar{display:none;position:fixed;left:0;top:0;bottom:0;width:min(265px,78vw);height:100dvh;overflow:auto;box-shadow:0 0 0 100vmax #16382c60}.sidebar.open{display:flex}.sidebar-foot{margin-top:auto}.nav-wrap{margin-bottom:25px}.mobile-toggle{display:inline-flex;margin-right:2px}.topbar{height:55px;padding-inline:15px}main{padding:20px 15px 28px}.metric-top{align-items:center;flex-direction:row}.hero-copy{padding:22px 20px}.hero h2{font-size:clamp(2.05rem,7vw,3.4rem)}}
+@media(max-width:560px){.top-app,.crumb-sep{display:none}.top-actions{gap:5px}.page-head{align-items:flex-start}.page-head .btn{font-size:.75rem;padding:7px}.hero{grid-template-columns:1fr;min-height:240px}.hero-copy{padding-right:20px}.hero h2{font-size:2.64rem}.hero p{max-width:240px}.hero-visual{position:absolute;width:51%;right:-14%;top:11%;bottom:0;opacity:.38;z-index:-1}.hero-tile{width:145px;left:54%;top:47%}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.split,.detail-grid,.version-columns{grid-template-columns:1fr}.board-card{width:100%;max-width:480px;margin:auto}.filters{gap:7px}.field{min-width:112px}.form-grid{gap:8px}.form-grid .field{min-width:0}}
+@media(prefers-reduced-motion:no-preference){.btn,.nav-link,.mode-card{transition:background .16s,border-color .16s,box-shadow .16s}}
+
+.dashboard-levels{margin-top:15px}.dashboard-levels .bar-row{max-width:680px}
+</style>
+
+
+<link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon.svg"></head>
+<body>
+<svg class="piece-sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="piece-base">
+      <path class="piece-shape" d="M13 48c-2 1-4 3-4 7v2h46v-2c0-4-2-6-4-7z"/>
+      <path class="piece-band" d="M15 52h34"/>
+    </g>
+  </defs>
+  <symbol id="piece-p" viewBox="0 0 64 64">
+    <path class="piece-shape" d="M23 26c-3-2-5-6-5-10a14 14 0 0 1 28 0c0 4-2 8-5 10l2 4-1 4h-4c1 6 3 11 9 15H17c6-4 8-9 9-15h-4l-1-4z" transform="translate(4.5 6) scale(.86 .875)"/>
+    <path class="piece-band" d="M24 33h16"/>
+    <use href="#piece-base" transform="translate(6.4 0) scale(.8 1)"/>
+  </symbol>
+  <symbol id="piece-n" viewBox="0 0 64 64">
+    <path class="piece-shape" d="M15 49c1-6 6-11 13-16l-7 1-4 6-8-5 1-7 11-11 2-10 7 6 6-7 4 8c10 4 16 15 14 35z"/>
+    <path class="piece-band" d="M36 17c8 5 13 15 12 25M13 31l3-2M28 33c5-3 8-6 9-10"/>
+    <circle class="piece-eye" cx="26" cy="22" r="2"/>
+    <use href="#piece-base"/>
+  </symbol>
+  <symbol id="piece-b" viewBox="0 0 64 64">
+    <path class="piece-shape" d="M27 9a5 5 0 1 1 10 0c0 2-1 3-2 4 6 4 13 11 13 19 0 5-3 8-8 10 1 3 3 5 6 7H18c3-2 5-4 6-7-5-2-8-5-8-10 0-8 7-15 13-19-1-1-2-2-2-4z"/>
+    <path class="piece-band" d="M20 37h24M26 42h12M36 19l-8 11"/>
+    <use href="#piece-base"/>
+  </symbol>
+  <symbol id="piece-r" viewBox="0 0 64 64">
+    <path class="piece-shape" d="M11 10h10v9h6v-9h10v9h6v-9h10v15l-8 7h-3l2 11 6 6H14l6-6 2-11h-3l-8-7z"/>
+    <path class="piece-band" d="M14 25h36M23 32h18M20 43h24"/>
+    <use href="#piece-base"/>
+  </symbol>
+  <symbol id="piece-q" viewBox="0 0 64 64">
+    <path class="piece-shape" d="m9 21 13 9-3-15 9 12 4-18 4 18 9-12-3 15 13-9-8 21-2 7H19l-2-7z"/>
+    <circle class="piece-shape" cx="9" cy="19" r="3.6"/><circle class="piece-shape" cx="19" cy="13" r="3.4"/>
+    <circle class="piece-shape" cx="32" cy="8" r="3.9"/><circle class="piece-shape" cx="45" cy="13" r="3.4"/>
+    <circle class="piece-shape" cx="55" cy="19" r="3.6"/>
+    <path class="piece-band" d="M19 42h26M24 36h16"/>
+    <use href="#piece-base"/>
+  </symbol>
+  <symbol id="piece-k" viewBox="0 0 64 64">
+    <path class="piece-shape" d="M29 5h6v6h7v6h-7v8h-6v-8h-7v-6h7z"/>
+    <path class="piece-shape" d="M16 41C5 34 7 23 15 21c7-2 13 2 17 7 4-5 10-9 17-7 8 2 10 13-1 20l-4 8H20z"/>
+    <path class="piece-band" d="M16 41c6-5 26-5 32 0M22 45h20M32 29v8"/>
+    <path class="piece-trim" d="M15 28c3-3 8-1 11 2m12 0c3-3 8-5 11-2"/>
+    <use href="#piece-base"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Vai al contenuto</a>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#panoramica"><span class="brand-icon" data-icon="knight"></span><span><strong>Scacco Sprint<span>.</span></strong><small>Laboratorio di scacchi</small></span></a>
+    <div class="nav-wrap" id="nav"></div>
+    <div class="sidebar-foot">
+      <div class="offline-mark"><span class="offline-led"></span><span>Uso offline</span><span data-icon="shield"></span></div>
+      <p>Progressi e note su questo dispositivo.</p>
+      <button class="download" data-action="offline"><span data-icon="download"></span> Scarica HTML offline</button>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="top-location"><button class="icon-btn mobile-toggle" data-action="menu" aria-label="Apri menu" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button><span class="top-app">Spazio studio</span><span class="crumb-sep" data-icon="chevron"></span><span id="breadcrumb">Panoramica</span></div>
+      <div class="top-actions"><button class="demo-label" data-action="demo" title="Gestisci i dati dimostrativi"><span data-icon="flask"></span><span id="demo-text">Dati dimostrativi</span></button><button class="icon-btn export" data-action="export" title="Esporta il backup" aria-label="Esporta il backup" data-icon="download"></button></div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="dialog"></dialog>
+<p class="toast" role="status" id="toast" hidden></p>
+<input type="file" id="import" accept=".json,application/json" hidden>
+<script>'use strict';
+const topics = {all:'Tutti', tactics:'Tattica', defense:'Difesa', opening:'Aperture', ending:'Finali'};
+const training = [
+ {id:'ultimo',cat:'tactics',title:'La porta chiusa',fen:'7k/5ppp/8/8/8/8/8/4R1K1 w',ask:'Dai matto in una mossa con il Bianco.',moves:['e1e8'],san:'Te8#',hints:['Controlla quante case di fuga ha il re nero.','La torre può raggiungere l’ultima traversa in una sola mossa.'],lesson:'I pedoni f7, g7 e h7 tolgono al re le case di fuga. Una torre sull’ottava traversa chiude il resto. È il matto del corridoio.'},
+ {id:'italiana',cat:'opening',title:'Un alfiere con un bersaglio',fen:'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w',ask:'Dopo 1.e4 e5 2.Cf3 Cc6, entra nella Partita italiana.',moves:['f1c4'],san:'3.Ac4',hints:['Sviluppa un pezzo sul lato di re.','Punta l’alfiere contro f7, difeso dal solo re.'],lesson:'3.Ac4 mette pressione su f7 e libera la strada all’arrocco corto. 3.Ab5 e 3.d4 sono altre buone scelte e portano rispettivamente alla Spagnola e alla Scozzese.'},
+ {id:'forchetta',cat:'tactics',title:'Due bersagli',fen:'r3k3/8/8/3N4/8/8/8/6K1 w',ask:'Con il Bianco vinci la torre in due mosse.',moves:['d5c7','e8f8','c7a8'],san:'Cc7+ Rf8 Cxa8',hints:['Il cavallo può attaccare due pezzi contemporaneamente.','Cerca una casa dalla quale il cavallo attacchi e8 e a8.'],lesson:'Cc7+ è una forchetta. Il re deve rispondere allo scacco, così la torre resta in presa. La stessa idea funziona dopo le altre fughe del re.'},
+ {id:'aria',cat:'defense',title:'Un’uscita di sicurezza',fen:'4r1k1/5ppp/8/8/8/8/R4PPP/6K1 w',ask:'La torre nera minaccia …Te1#. Muovi un pedone di una casa per dare al re una via di fuga.',moves:['h2h3'],alts:['g2g3','f2f3'],san:'h3, oppure g3 o f3',hints:['Cosa rende matto …Te1?','I tuoi pedoni f2, g2 e h2 occupano tutte le case di fuga del re.'],lesson:'h3 libera h2. Anche g3 e f3 funzionano qui. In partita controlla se la casa liberata è sotto tiro prima di contare sulla fuga.'},
+ {id:'nero',cat:'tactics',title:'Dall’altra parte',fen:'4r1k1/8/8/8/8/8/5PPP/6K1 b',ask:'Dai matto con il Nero in una mossa.',moves:['e8e1'],san:'…Te1#',hints:['Il re bianco è stretto fra i propri pedoni.','Cerca uno scacco sulla prima traversa.'],lesson:'La torre attacca sulla prima traversa e il re bianco è bloccato dai propri pedoni. Allenare lo stesso motivo con entrambi i colori aiuta a riconoscerlo anche quando lo subisci.'},
+ {id:'opposizione',cat:'ending',title:'Una casa di distanza',fen:'8/4k3/8/8/3PK3/8/8/8 w',ask:'Prendi l’opposizione diretta con il Bianco e, dopo la risposta, aggira il re nero.',moves:['e4e5','e7f7','e5d6'],san:'Re5 Rf7 Rd6',hints:['Lascia una sola casa fra i due re, sulla stessa colonna.','Gioca Re5. Il re nero dovrà spostarsi da e7.'],lesson:'Re5 lascia e6 fra i due re e tocca al Nero muovere. Dopo …Rf7, Rd6 conquista d7 per il pedone.'},
+ {id:'inchiodato',cat:'tactics',title:'Il pezzo immobile',fen:'4k3/4n3/8/2B5/8/8/8/4R1K1 w',ask:'Cattura il cavallo con la torre dando scacco e senza perdere la torre alla mossa successiva.',moves:['e1e7'],san:'Txe7+',hints:['Il cavallo sta fra la torre e il suo re.','Verifica chi protegge e7 prima di catturare.'],lesson:'L’alfiere c5 difende e7 lungo c5–d6–e7. Per questo il re nero non può riprendere la torre dopo Txe7+. Controlla sempre chi difende la casa d’arrivo.'},
+ {id:'scozzese',cat:'opening',title:'Il centro si apre',fen:'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w',ask:'Dopo 1.e4 e5 2.Cf3 Cc6, entra nella Partita scozzese e riprendi in d4 con un pezzo minore.',moves:['d2d4','e5d4','f3d4'],san:'3.d4 exd4 4.Cxd4',hints:['Sfida subito il pedone e5.','Dopo …exd4, il cavallo f3 può riprendere in centro.'],lesson:'Con 3.d4 apri il centro. Dopo …exd4, Cxd4 porta il cavallo in una casa centrale e libera f3.'},
+ {id:'infilata',cat:'tactics',title:'Dietro al re',fen:'q7/k7/7R/1K1B4/8/8/8/8 w',ask:'Con il Bianco, dai uno scacco di torre che guadagni la donna alla mossa successiva.',moves:['h6a6','a7b8','a6a8'],san:'Ta6+ Rb8 Txa8+',hints:['Re e donna neri sono sulla stessa colonna.','La tua torre è al sicuro in a6 grazie al re b5.'],lesson:'Ta6+ costringe il re a lasciare la colonna a. L’alfiere d5 copre a8, quindi il re non può riprendere la torre dopo Txa8+.'},
+ {id:'corsa',cat:'ending',title:'Una corsa e uno scacco',fen:'1k6/7P/8/8/8/p7/8/6K1 w',ask:'Promuovi con scacco alla donna con il Bianco.',moves:['h7h8q'],san:'h8=D+',hints:['Il pedone h è pronto a promuovere.','Una donna in h8 dà scacco sulla traversa del re nero.'],lesson:'Promuovere con scacco costringe il Nero a occuparsi del re prima di spingere il pedone a. Qui anche la torre darebbe scacco, ma la donna offre più possibilità per fermare il pedone.'},
+ {id:'siciliana',cat:'opening',title:'La risposta asimmetrica',fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b',ask:'Dopo 1.e4, gioca la Difesa siciliana con il Nero.',moves:['c7c5'],san:'1…c5',hints:['Contesta d4 con un pedone laterale.','Spingi di due case il pedone della colonna c.'],lesson:'1…c5 controlla d4. Se il Bianco apre il centro con d4, il Nero può scambiare il pedone c con un pedone centrale.'},
+ {id:'interponi',cat:'defense',title:'Un pezzo fra i due',fen:'4r1k1/8/8/8/8/8/2N2PPP/4K3 w',ask:'Sei sotto scacco. Para lo scacco interponendo il cavallo senza offrirlo gratis.',moves:['c2e3'],san:'Ce3',hints:['Il cavallo c2 può saltare sulla colonna e.','Interponilo su una casa difesa dal pedone f2.'],lesson:'Ce3 interrompe la linea di scacco. Dopo …Txe3+ puoi riprendere con fxe3. In scacco valuta sempre tre risposte: catturare, interporre, muovere il re.'},
+ {id:'quadrato',cat:'ending',title:'Ci arrivo in tempo?',fen:'8/8/8/8/P4k2/8/8/7K b',ask:'Il pedone bianco corre verso a8. Con il Nero, gioca una mossa di re che gli permetta di raggiungere il pedone in tempo.',moves:['f4e5'],alts:['f4e4'],san:'…Re5 oppure …Re4',hints:['Dal pedone a4 ad a8 ci sono quattro passi.','Costruisci il quadrato a4–a8–e8–e4. Il re nero può entrarci subito?'],lesson:'…Re5 e …Re4 entrano nel quadrato. Per esempio …Re5, a5 …Rd6, a6 …Rc7, a7 …Rb7 e il re cattura in a8. Il conteggio vale qui perché il re bianco è troppo lontano per intervenire.'},
+ {id:'stallo',cat:'ending',title:'Il re deve avere una casa',fen:'k7/8/2K5/1Q6/8/8/8/8 w',ask:'Dai matto con la donna sulla settima traversa. Attenzione alla differenza fra matto e stallo.',moves:['b5b7'],san:'Db7#',hints:['Usa il re c6 per proteggere la casa d’arrivo della donna.','Dalla casa b7 la donna attacca a8 in diagonale.'],lesson:'Db7# dà scacco, copre a7 e b8, ed è protetta dal re. Dopo Db6 la donna coprirebbe le fughe senza dare scacco. In quella posizione sarebbe stallo.'},
+ {id:'affogato',cat:'tactics',title:'La gabbia',fen:'5rk1/5Npp/8/3Q4/8/8/8/6K1 w',ask:'Dai matto in tre con il Bianco. La prima mossa è uno scacco doppio.',moves:['f7h6','g8h8','d5g8','f8g8','h6f7'],san:'Ch6++ Rh8 Dg8+ Txg8 Cf7#',hints:['Spostando il cavallo da f7 puoi scoprire la diagonale della donna verso g8.','Metti il cavallo in h6 per attaccare g8 anche con il cavallo.'],lesson:'Ch6 dà scacco doppio. Dopo …Rh8, Dg8+ costringe la torre a occupare l’ultima casa di fuga. Cf7# è il matto affogato.'},
+ {id:'dame',cat:'defense',title:'Il conto delle difese',fen:'3q2k1/8/8/8/8/8/8/3Q2K1 w',ask:'Le donne si minacciano a vicenda. Come elimini la minaccia vincendo materiale?',moves:['d1d8'],san:'Dxd8+',hints:['Controlla l’intera colonna d.','La donna in d8 è indifesa.'],lesson:'Dxd8+ guadagna una donna indifesa. Prima di allontanare un pezzo attaccato, chiediti se puoi catturare l’attaccante.'}
+];
+const gamePositions = [
+ {id:'game-legal',cat:'tactics',theme:'mate',title:'Posizione da partita',fen:'rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w',
+  ask:'Il Nero ha appena catturato la tua donna in d1. Come continui?',
+  moves:['c4f7','e8e7','c3d5'],san:'Axf7+ Re7 Cd5#',
+  hints:['Prima di pensare alla donna, controlla gli scacchi.','L’alfiere può catturare in f7 con scacco.'],
+  follow:['Il re nero è esposto in e7. Cerca il matto con il cavallo ancora in c3.','Cd5# controlla e7 e il cavallo e5 chiude d7 e f7.'],
+  lesson:'Axf7+ forza …Re7. Cd5# funziona perché i due cavalli e l’alfiere coprono insieme tutte le fughe. È il motivo del matto di Légal.',
+  misses:{c3d5:[['d1h5'],'Dopo Cd5 senza scacco, il Nero può salvare l’alfiere con …Ah5. Comincia con una mossa che lo costringa a occuparsi del re.']}},
+ {id:'game-caro',cat:'tactics',theme:'mate',title:'Posizione da partita',fen:'r1bqkb1r/pp1npppp/2p2n2/8/3PN3/8/PPP1QPPP/R1B1KBNR w',
+  ask:'Il Nero ha appena giocato …Cf6. Che cosa gli è sfuggito?',
+  moves:['e4d6'],san:'Cd6#',
+  hints:['Il pedone e7 è allineato con la donna bianca e il re nero.','Il cavallo può dare scacco da d6.'],
+  lesson:'Cd6# è matto. Il pedone e7 sembra poter catturare, ma è inchiodato dalla donna e2. Il re è circondato dai propri pezzi.',
+  misses:{e4f6:[['g7f6'],'Dopo Cxf6+ il Nero ha …gxf6. Confronta quali pedoni possono prendere il cavallo se si posa in d6.']}},
+ {id:'game-h5',cat:'defense',theme:'threat',title:'Posizione da partita',fen:'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b',
+  ask:'Tocca al Nero. Para la minaccia su f7 attaccando direttamente la donna con un pedone del lato di re.',
+  moves:['g7g6'],san:'…g6',
+  hints:['Donna e alfiere bianchi attaccano f7.','Il pedone g7 può guadagnare un tempo sulla donna.'],
+  lesson:'…g6 scaccia la donna da h5. Il cavallo c6 difende già e5, quindi la donna non può prendere quel pedone con profitto. …De7 è un altro modo di difendere f7.',
+  misses:{g8f6:[['h5f7'],'…Cf6 attacca la donna, ma il Bianco ha Dxf7#. Prima di guadagnare un tempo controlla se la minaccia avversaria arriva prima.']}},
+ {id:'game-italian',cat:'opening',theme:'center',title:'Posizione da partita',fen:'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w',
+  ask:'Tocca al Bianco. Vuoi preparare d4: quale pedone puoi muovere per sostenere la spinta?',
+  moves:['c2c3'],san:'c3',
+  hints:['Cerca il pedone che da una casa avanzata controllerebbe d4.','Il pedone c può arrivare in c3.'],
+  lesson:'c3 prepara d4. Se il Nero cambia in d4, il pedone c può riprendere e aiutarti a mantenere una presenza di pedoni in centro.',
+  misses:{d2d4:[['e5d4'],'Dopo d4 subito, …exd4 apre il centro prima che tu possa riprendere con il pedone c. È una scelta di gambetto: qui proviamo il piano di preparare la spinta.']}},
+ {id:'game-knight',cat:'defense',theme:'threat',title:'Posizione da partita',fen:'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w',
+  ask:'Il cavallo nero è appena arrivato in d4. Quale cambio lo elimina subito?',
+  moves:['f3d4'],san:'Cxd4',
+  hints:['Prima di prendere il pedone e5, controlla quali diagonali apriresti.','Il cavallo f3 può catturare in d4.'],
+  lesson:'Cxd4 elimina il cavallo avanzato. Dopo …exd4, il Nero ottiene un pedone in d4, ma …Dg5 non avrebbe più un cavallo in e5 come secondo bersaglio.',
+  misses:{f3e5:[['d8g5'],'Dopo Cxe5, …Dg5 attacca insieme il cavallo e5 e il pedone g2. È la trappola di Blackburne.']}},
+ {id:'game-fork',cat:'tactics',theme:'fork',title:'Posizione da partita',fen:'q2rk2r/pp3ppp/2p1pn2/3N4/2B1P3/8/PPPQ1PPP/2KR3R w',
+  ask:'Il Bianco ha l’iniziativa. Cerca uno scacco che metta in presa anche la donna.',
+  moves:['d5c7','e8f8','c7a8'],san:'Cc7+ Rf8 Cxa8',
+  hints:['Confronta gli scacchi di cavallo: uno ha un secondo bersaglio.','Da c7 il cavallo può attaccare sia e8 sia a8.'],
+  follow:['Il re ha risposto allo scacco. Ora c’è un pezzo di maggior valore in presa.','Il cavallo c7 può catturare la donna a8.'],
+  lesson:'Cc7+ è una forchetta a re e donna. Dopo …Rf8 Cxa8, il Nero può riprendere con …Txa8, ma il Bianco ha comunque vinto una donna in cambio del cavallo.',
+  misses:{d5f6:[['g7f6'],'Cxf6+ è scacco, ma il Nero riprende con …gxf6. Cerca uno scacco che lasci attaccata anche la donna.']}},
+ {id:'game-air',cat:'defense',theme:'backrank',title:'Posizione da partita',fen:'3r2k1/pp3ppp/2p5/8/2P5/1P2Q3/P4PPP/3qR1K1 w',
+  ask:'Tocca al Bianco. Prima di scambiare in d1, dai al re una casa di fuga muovendo di un passo un pedone.',
+  moves:['h2h3'],alts:['g2g3','f2f3'],san:'h3, g3 oppure f3',
+  hints:['Immagina che al posto della donna ci sia una torre nera in d1.','I pedoni f2, g2 e h2 tolgono al re tutte le uscite.'],
+  lesson:'h3, g3 e f3 liberano una fuga. Nella posizione iniziale lo scambio in d1 permette al Nero di sfruttare la prima traversa. Abituati a calcolare la ricattura prima di cambiare.',
+  misses:{e1d1:[['d8d1','e3e1','d1e1'],'Txd1? Txd1+ De1 Txe1#. Il re bianco resta chiuso dai propri pedoni.']}},
+ {id:'game-rook',cat:'ending',theme:'passed',title:'Posizione da partita',fen:'8/r5k1/1P6/8/8/8/5KP1/7R w',
+  ask:'Tocca al Bianco. Metti la torre dietro il pedone passato per sostenerne l’avanzata.',
+  moves:['h1b1'],san:'Tb1',
+  hints:['Il pedone b6 è la tua risorsa. Quale pezzo può difenderlo lungo la colonna?','La torre può andare in b1 e sostenere b6 da dietro.'],
+  lesson:'Tb1 mette la torre dietro il pedone passato. Dopo la spinta b7, se la colonna rimane libera, la torre continua a proteggerlo dalla stessa casa.',
+  misses:{b6b7:[['a7b7'],'b7 subito perde il pedone dopo …Txb7. Metti prima la torre sulla colonna b.'],h1h7:[['g7h7'],'Th7+ sembra attiva, ma la torre è indifesa. Il re nero la cattura in h7.']}},
+ {id:'game-square',cat:'ending',theme:'square',title:'Posizione da partita',fen:'8/8/7p/1P3k2/8/8/7K/8 b',
+  ask:'Tocca al Nero. Salva la corsa del pedone b bianco entrando col re nel suo quadrato.',
+  moves:['f5e5'],alts:['f5e6'],san:'…Re5 oppure …Re6',
+  hints:['Mancano tre spinte prima della promozione in b8.','Il bordo destro del quadrato è sulla colonna e.'],
+  lesson:'…Re5 e …Re6 entrano nel quadrato. Per esempio …Re5 b6 …Rd6 b7 …Rc7 e il Nero può prendere in b8. Il re bianco è troppo lontano per cambiare il calcolo.',
+  misses:{f5g5:[['b5b6'],'…Rg5 lascia il re fuori dal quadrato. Dopo b6 il Nero è troppo lontano per fermare la promozione.']}},
+ {id:'game-kings',cat:'ending',theme:'opposition',title:'Posizione da partita',fen:'8/3k4/8/8/2PK4/8/8/8 w',
+  ask:'Tocca al Bianco. Mantieni il re davanti al pedone e prendi l’opposizione diretta.',
+  moves:['d4d5'],san:'Rd5',
+  hints:['Lascia esattamente una casa vuota fra i due re.','Da d5 il tuo re si trova sulla stessa colonna del re nero.'],
+  lesson:'Rd5 prende l’opposizione. Dopo …Rc7 il Bianco penetra da e6; dopo …Re7 può entrare da c6. Il re nero deve cedere un lato.',
+  misses:{d4c5:[['d7c7'],'Dopo Rc5, il Nero può rispondere …Rc7 e prendere lui l’opposizione. Ora tocca al Bianco muovere.']}}
+];
+
+training.push(...gamePositions);
+const threatPositions = [
+ {id:'threat-backrank',cat:'defense',theme:'backrank',title:'La torre sulla seconda',
+  fen:'6k1/5ppp/8/8/R7/8/3r1PPP/6K1 b',previous:['d2e2','…Te2'],
+  threat:{choices:['Vincere il pedone f2 con …Txf2.', 'Dare matto sulla prima traversa.', 'Cambiare le torri sulla colonna e.'],answer:1,
+    idea:'…Te1 sarebbe matto. I tuoi pedoni f2, g2 e h2 tolgono al re le case di fuga.'},
+  ask:'Apri una casa di fuga al re con una spinta di pedone di una casa.',
+  moves:['h2h3'],alts:['f2f3','g2g3'],san:'h3, f3 oppure g3',
+  hints:['Immagina il re in cerca di una casa dopo …Te1+.','h3 lascia libera h2. Puoi anche liberare f2 o g2.'],
+  lesson:'Con h3, f3 o g3 il re ha una fuga. Su …Te1+ può lasciare la prima traversa.',
+  misses:{a4a7:[['e2e1'],'Ta7 lascia al Nero …Te1#. L’attività della torre può aspettare un tempo.']}},
+ {id:'threat-knight',cat:'defense',theme:'fork',title:'Il cavallo in centro',
+  fen:'r2q1rk1/ppp2ppp/2n5/4p3/2P1P3/8/PPB1QPPP/R4RK1 b',previous:['c6d4','…Cd4'],
+  threat:{choices:['Fare una forchetta a donna e alfiere.', 'Inchiodare l’alfiere c2 lungo la colonna c.', 'Attaccare soltanto il pedone c4.'],answer:0,
+    idea:'Il cavallo attacca la donna e2 e l’alfiere c2. Spostando la donna, puoi anche difendere l’alfiere.'},
+  ask:'Sposta la donna in una casa sicura da cui protegga c2.',
+  moves:['e2d3'],alts:['e2d2','e2d1'],san:'Dd3, Dd2 oppure Dd1',
+  hints:['La donna deve tenersi fuori dalle case attaccate dal cavallo.','Da d3, d2 o d1 la donna può riprendere in c2.'],
+  lesson:'Con Dd3, Dd2 o Dd1 salvi la donna e proteggi c2. Se il cavallo cattura l’alfiere, la donna può riprendere.',
+  misses:{e2e3:[['d4c2'],'Dopo De3 il Nero può giocare …Cxc2. Da c2 il cavallo attacca di nuovo la donna in e3.']}},
+ {id:'threat-develop',cat:'opening',theme:'center',title:'Un tempo per svilupparsi',
+  fen:'rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b',previous:['g8f6','…Cf6'],
+  threat:{choices:['Vincere subito materiale con …Ce4.', 'Catturare il cavallo c3 al prossimo tratto.', 'Sviluppare un pezzo e controllare e4.'],answer:2,
+    idea:'…Cf6 è una mossa di sviluppo e controlla e4. Nessuno dei tuoi pezzi è direttamente attaccato dal cavallo.'},
+  ask:'Sviluppa anche tu il cavallo del lato di re verso il centro.',
+  moves:['g1f3'],san:'Cf3',
+  hints:['Cerca una casa centrale per il cavallo g1.','Da f3 il cavallo controlla e5 e d4.'],
+  lesson:'Cf3 sviluppa il cavallo, sostiene d4 e prepara l’arrocco. Quando l’avversario si sviluppa senza creare una minaccia immediata, spesso puoi fare altrettanto.'},
+ {id:'threat-promotion',cat:'ending',theme:'passed',title:'Un pedone a un passo',
+  fen:'8/7r/1P1k4/8/8/8/6K1/R7 w',previous:['b6b7','b7'],
+  threat:{choices:['Promuovere alla prossima mossa.', 'Guadagnare una torre prendendo in a8.', 'Dare scacco con Ta8.'],answer:0,
+    idea:'Il pedone è già in b7. La casa b8 è libera e il Bianco minaccia di promuovere.'},
+  ask:'Con il Nero, ferma la promozione catturando subito il pedone.',
+  moves:['h7b7'],san:'…Txb7',
+  hints:['Il tuo re è troppo lontano per arrivare in b7 in un tempo.','La torre è già sulla stessa traversa del pedone.'],
+  lesson:'…Txb7 elimina il pedone prima della promozione. Quando un pedone arriva in settima, conta i tempi prima di giocare altrove.',
+  misses:{h7h6:[['b7b8q'],'Dopo …Th6 il Bianco promuove: b8=D. La torre poteva eliminare il pedone subito.']}},
+ {id:'threat-diagonal',cat:'defense',theme:'threat',title:'Donna e alfiere',
+  fen:'r4rk1/ppp2ppp/8/2b5/7q/2N5/PPP2PPP/R4RK1 b',previous:['c5d6','…Ad6'],
+  threat:{choices:['Vincere il cavallo con …Ae5.', 'Dare matto con …Dxh2.', 'Dare scacco con …Dh1.'],answer:1,
+    idea:'L’alfiere d6 protegge h2 lungo la diagonale. La donna può catturare in h2 con matto.'},
+  ask:'Con il Bianco, interrompi la diagonale dell’alfiere spingendo il pedone g.',
+  moves:['g2g3'],san:'g3',
+  hints:['Segui la diagonale d6–e5–f4–g3–h2.','g3 si mette in mezzo e attacca anche la donna h4.'],
+  lesson:'g3 chiude la diagonale e attacca la donna. Se il Nero prende il pedone in g3 con la donna, il Bianco può ricatturare.',
+  misses:{c3d5:[['h4h2'],'Cd5 lascia intatta la minaccia. Segue …Dxh2#, con la donna protetta dall’alfiere.']}}
+];
+
+
+const files = 'abcdefgh';
+const kinds = {p:'pedone', n:'cavallo', b:'alfiere', r:'torre', q:'donna', k:'re'};
+const other = side => side === 'w' ? 'b' : 'w';
+const color = piece => piece === piece.toUpperCase() ? 'w' : 'b';
+const nameOf = side => side === 'w' ? 'Bianco' : 'Nero';
+const fileOf = index => index % 8;
+const rowOf = index => Math.floor(index / 8);
+const square = index => files[fileOf(index)] + (8 - rowOf(index));
+const indexOf = name => (8 - Number(name[1])) * 8 + files.indexOf(name[0]);
+function decode(fen) {
+  const [placement, turn] = fen.split(' ');
+  const cells = [...placement.replaceAll('/', '')].flatMap(char => /[1-8]/.test(char) ? Array(Number(char)).fill(null) : [char]);
+  return {cells, turn};
+}
+function reaches(cells, from, to, attackOnly = false) {
+  if (from === to) return false;
+  const piece = cells[from];
+  const dx = fileOf(to) - fileOf(from);
+  const dy = rowOf(to) - rowOf(from);
+  const x = Math.abs(dx), y = Math.abs(dy);
+  switch (piece.toLowerCase()) {
+    case 'p': {
+      const direction = color(piece) === 'w' ? -1 : 1;
+      if (attackOnly || cells[to]) return x === 1 && dy === direction;
+      if (x) return false;
+      if (dy === direction) return true;
+      return dy === direction * 2 && rowOf(from) === (direction === -1 ? 6 : 1) && !cells[from + direction * 8];
+    }
+    case 'k': return Math.max(x, y) === 1;
+    case 'n': return x * y === 2;
+    case 'b': if (x !== y) return false; break;
+    case 'r': if (x && y) return false; break;
+    case 'q': if (x && y && x !== y) return false; break;
+  }
+  const step = Math.sign(dx) + 8 * Math.sign(dy);
+  for (let i = from + step; i !== to; i += step) if (cells[i]) return false;
+  return true;
+}
+function inCheck(cells, side) {
+  const king = cells.indexOf(side === 'w' ? 'K' : 'k');
+  return cells.some((piece, from) => piece && color(piece) !== side && reaches(cells, from, king, true));
+}
+function playable(cells, side, from, to) {
+  const piece = cells[from];
+  const target = cells[to];
+  if (!piece || color(piece) !== side || (target && (color(target) === side || target.toLowerCase() === 'k'))) return false;
+  if (!reaches(cells, from, to)) return false;
+  const test = [...cells];
+  test[to] = piece;
+  test[from] = null;
+  return !inCheck(test, side);
+}
+function apply(cells, code) {
+  const from = indexOf(code.slice(0, 2)), to = indexOf(code.slice(2, 4));
+  const piece = cells[from];
+  const promoted = code[4];
+  cells[to] = promoted ? (color(piece) === 'w' ? promoted.toUpperCase() : promoted) : piece;
+  cells[from] = null;
+  return [from, to];
+}
+
+
+const allPositions = [...training, ...threatPositions];
+const legacyThemes = {
+  ultimo:'backrank', aria:'backrank', nero:'backrank', forchetta:'fork', italiana:'center', siciliana:'center',
+  opposizione:'opposition', scozzese:'center', corsa:'passed', quadrato:'square', infilata:'skewer',
+  stallo:'mate', affogato:'mate', interponi:'threat', dame:'threat', inchiodato:'pin'
+};
+const themeOf = item => item.theme || legacyThemes[item.id] || item.cat;
+const themeLabels = {backrank:'Corridoio e case di fuga', fork:'Forchetta di cavallo', center:'Sviluppo e centro', opposition:'Opposizione', passed:'Pedone passato', square:'Quadrato del pedone', skewer:'Infilata', mate:'Schemi di matto', threat:'Minacce e difesa', pin:'Inchiodatura'};
+const gameTitles = {'game-legal':'Il matto di Légal','game-caro':'Il pedone inchiodato','game-h5':'La minaccia su f7','game-italian':'Preparare d4','game-knight':'Il cavallo avanzato','game-fork':'Una donna nel mirino','game-air':'Prima di cambiare','game-rook':'La torre dietro al pedone','game-square':'Il quadrato del pedone b','game-kings':'Il re davanti al pedone'};
+const advanced = new Set(['affogato','game-legal','game-fork','threat-knight','threat-diagonal']);
+const easy = new Set(['ultimo','italiana','aria','nero','dame','corsa','siciliana','stallo','game-italian','threat-promotion']);
+allPositions.forEach((item, index) => {
+  item.number = index + 1;
+  item.title = gameTitles[item.id] || item.title;
+  item.level = advanced.has(item.id) ? 'Avanzato' : easy.has(item.id) ? 'Base' : 'Intermedio';
+});
+function initialFor(puzzle) {
+  const {cells, turn} = decode(puzzle.fen);
+  const last = puzzle.previous ? apply(cells, puzzle.previous[0]) : null;
+  return {cells, turn: last ? other(turn) : turn, last};
+}
+
+'use strict';
+
+const icons = {
+  knight:'<path d="M5 19h14v2H5zM6 17c1-3 5-4 6-7l-3 1-2 2-3-2 1-3 4-3 1-3 3 2c5 0 7 6 5 13z"/><path d="M10 7h.1"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.1"/><rect x="14" y="3" width="7" height="7" rx="1.1"/><rect x="3" y="14" width="7" height="7" rx="1.1"/><rect x="14" y="14" width="7" height="7" rx="1.1"/>',
+  route:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18h8a3 3 0 0 0 0-6h-9a3 3 0 0 1 0-6h8"/>',
+  board:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/>',
+  repeat:'<path d="M20 10a8 8 0 0 0-14-4l-3 4m0-5v5h5m-4 4a8 8 0 0 0 14 4l3-4m0 5v-5h-5"/>',
+  chart:'<path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/>',
+  lab:'<path d="M9 3h6m-5 0v6l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 14h8m-7 3h.01m5 1h.01"/>',
+  history:'<path d="M3 12a9 9 0 1 0 2-6L3 8m0-5v5h5m4-1v5l3 2"/>',
+  shield:'<path d="M12 22s7-3 7-9V5l-7-3-7 3v8c0 6 7 9 7 9z"/><path d="m9 12 2 2 4-4"/>',
+  download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
+  chevron:'<path d="m9 5 7 7-7 7"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  flask:'<path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4h.01"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bolt:'<path d="m13 2-8 12h6l-1 8 9-13h-6l1-7z"/>',
+  eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>',
+  play:'<path d="m8 5 12 7-12 7z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  bulb:'<path d="M9 18h6m-5 3h4m-5-6a5 5 0 1 1 6 0l-1 2h-4z"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  warning:'<path d="M12 9v4m0 3h.01M10 4l-8 14a1.5 1.5 0 0 0 1.4 2h17.2a1.5 1.5 0 0 0 1.4-2l-8-14a2.3 2.3 0 0 0-4 0z"/>',
+  spark:'<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10z"/>'
+};
+const modes = {
+  path:{name:'Percorso', icon:'route',tone:'',short:'Esercizi in ordine', description:'Progredisci per tema e riprendi da dove eri arrivato.'},
+  practice:{name:'Allenamento 5′',icon:'clock',tone:'blue',short:'5 posizioni mirate', description:'Cinque esercizi senza cronometro, con motivi scelti dai tuoi errori.'},
+  daily:{name:'Sfida del giorno',icon:'calendar',tone:'amber',short:'Una serie ogni giorno',description:'Cinque posizioni miste. La selezione si rinnova ogni giorno.'},
+  blitz:{name:'Blitz 30″',icon:'bolt',tone:'lav',short:'30″ per posizione',description:'Cinque esercizi. Il conto alla rovescia parte quando apri ciascuna posizione.'},
+  threat:{name:'Cosa minaccia?',icon:'eye',tone:'',short:'Leggi l’ultima mossa',description:'Riconosci l’idea dell’avversario e gioca la tua risposta.'},
+  review:{name:'Ripasso',icon:'repeat',tone:'amber',short:'Riprendi gli errori',description:'Rivedi le posizioni in scadenza, in ordine di priorità.'},
+  single:{name:'Posizione singola',icon:'board'}
+};
+const pages = {panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
+const outcomes = {clean:'Senza aiuti',assisted:'Con aiuti o errori',revealed:'Soluzione vista',timeout:'Tempo scaduto',interrupted:'Interrotto dopo un errore'};
+const knowledge = {'Confermato':'good','Ipotesi':'hyp','Proposta':'info'};
+const demoNotes = [
+  {id:'demo-note-corridoio',status:'Confermato',kind:'Nota didattica',title:'Prima di dare scacco, conta le fughe',position:'ultimo',version:'originale',text:'Nella posizione «La porta chiusa» i pedoni f7, g7 e h7 bloccano il re. La mossa Te8 chiude l’ottava traversa.',review:'Verificato sul diagramma: dopo Te8 il Nero non può catturare la torre, parare o spostare il re.'},
+  {id:'demo-note-quadrato',status:'Ipotesi',kind:'Nota didattica',title:'Ripetere il quadrato con un altro pedone',position:'quadrato',version:'site-v1',text:'Cambiare colonna e colore potrebbe insegnare a ricostruire la regola, anche quando il diagramma è diverso.',review:'Confrontare gli errori al primo tentativo su due diagrammi.'},
+  {id:'demo-note-torre',status:'Proposta',kind:'Nuova posizione',title:'Finale di torre con il re tagliato fuori',position:'',version:'site-v1',text:'Preparare una posizione in cui la torre taglia fuori il re avversario lungo una colonna e il proprio re avanza verso il pedone passato.',review:'Definire la FEN e controllare se ci sono più mosse equivalenti.'}
+];
+const baseVersions = [
+  {id:'originale',title:'App originale',date:'',changes:['31 posizioni con mosse sulla scacchiera, indizi, spiegazioni e risposte automatiche.','Percorso, Allenamento 5′, Sfida del giorno, Blitz 30″, Cosa minaccia? e Ripasso.','Ripasso dopo un errore o una soluzione vista. Progressi in locale.']},
+  {id:'site-v1',title:'Site · v1.0',date:'2026-11-29',changes:['Catalogo filtrabile, schede e storico di tempi ed esiti.','Ripasso adattivo con priorità e intervalli crescenti dopo le risposte corrette.','Laboratorio separato, registro versioni e backup JSON.','Copia HTML autonoma per l’uso offline.']}
+];
+const storeKey = 'scacco-sprint-lab-state-v1';
+const dayMs = 86400000;
+const kindNames = {p:'pedone',n:'cavallo',b:'alfiere',r:'torre',q:'donna',k:'re'};
+function pieceLabel(piece) {
+  const kind=piece.toLowerCase();
+  const suffix=kind==='r'||kind==='q'?'a':'o';
+  return kindNames[kind]+' '+(color(piece)==='w'?'bianc':'ner')+suffix;
+}
+const $ = (selector, root = document) => root.querySelector(selector);
+const main = $('#main');
+const dialog = $('#dialog');
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const icon = name => '<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24">'+(icons[name] || '')+'</svg>';
+const pill = (label,tone='') => '<span class="pill '+tone+'">'+esc(label)+'</span>';
+const tile = (name,tone='') => '<span class="tile '+tone+'">'+icon(name)+'</span>';
+const act = (label, action, style='outline', attrs='', glyph='') => '<button type="button" class="btn '+style+'" data-action="'+action+'" '+attrs+'>'+(glyph ? icon(glyph) : '')+esc(label)+'</button>';
+const frame = (title, sub, rhs='') => '<div class="page-head"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div>'+rhs+'</div>';
+const progress = part => '<div class="progress" aria-hidden="true"><span style="width:'+Math.max(0,Math.min(100,part))+'%"></span></div>';
+const byId = id => allPositions.find(item => item.id === id);
+const localDay = (date = new Date()) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+const dateText = ts => new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric'}).format(ts);
+const clockText = seconds => Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+const number = n => String(n).padStart(2,'0');
+const percent = (n,d) => d ? Math.round(n/d*100) : 0;
+const isSolved = attempt => ['clean','assisted'].includes(attempt.outcome);
+const isError = attempt => attempt.errors > 0 || attempt.outcome === 'timeout';
+const themeName = item => themeLabels[themeOf(item)] || topics[item.cat];
+const compareValues = (a,b) => b.at-a.at;
+const option = (label,value,selected) => '<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>';
+const select = (name,label,rows,selected) => '<label class="field"><span>'+esc(label)+'</span><select name="'+name+'">'+rows.map(([value,text])=>option(text,value,selected)).join('')+'</select></label>';
+const panel = (title,sub,body) => '<section class="card panel"><h2>'+esc(title)+'</h2>'+(sub?'<p class="desc">'+esc(sub)+'</p>':'')+body+'</section>';
+const empty = message => '<p class="empty">'+esc(message)+'</p>';
+const uid = () => globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random().toString(36).slice(2);
+let notification, session, focusedCell, onePreview, labTab = 'Proposta', labVersion = 'tutte';
+let catalog = {mode:'',level:'',outcome:'',date:''};
+let comparison = {left:'originale',right:'site-v1'};
+let memoryOnly = false;
+
+function fresh() {
+  return {demo:true,seed:localDay(),attempts:[],notes:[],versions:[],paths:{}};
+}
+function boot() {
+  try {
+    const raw = localStorage.getItem(storeKey);
+    return raw ? {...fresh(),...JSON.parse(raw)} : fresh();
+  } catch {
+    memoryOnly = true;
+    return fresh();
+  }
+}
+let state = boot();
+function save() {
+  try { localStorage.setItem(storeKey,JSON.stringify(state)); }
+  catch { memoryOnly = true; notify('Il browser blocca il salvataggio locale. Esporta un backup prima di chiudere.'); }
+}
+
+function demoAttempts() {
+  if (!state.demo) return [];
+  const seed = new Date(state.seed+'T08:00:00').getTime();
+  const picked = [0,1,2,3,4,5,6,7,10,12,13,14,15,17,18,22,24,27];
+  const extras = [[9,'revealed',0,2],[16,'timeout',2,0],[26,'revealed',2,2],[22,'assisted',2,1],[12,'assisted',2,1],[5,'assisted',1,1]];
+  const all = picked.map((i,j)=>[i,j===7?'assisted':'clean',j===7?1:0,j===7?1:0]).concat(extras);
+  return all.map(([i,outcome,errors,hints],j)=>({id:'demo-'+j,pid:allPositions[i].id,mode:j===19?'blitz':j%5===0?'daily':j%3===1?'practice':j===17||j===20?'threat':'path',outcome,errors,hints,seconds:outcome==='timeout'?30:24+(j*17%58),at:Math.min(seed,Date.now())-(j<18?j%4:j===22?1:0)*dayMs-((j+1)*84000),demo:true}));
+}
+function attempts() { return [...demoAttempts(),...state.attempts]; }
+function profile(item, all=attempts()) {
+  const rows = all.filter(a=>a.pid===item.id).sort(compareValues);
+  if (!rows.length) return {status:'Da iniziare',tone:'',rows,errors:0,due:false,study:0};
+  const [last] = rows;
+  const errors = rows.reduce((sum,a)=>sum+a.errors+(a.outcome==='timeout'),0);
+  const firstCleanMiss = rows.findIndex(a=>a.outcome!=='clean');
+  const study = firstCleanMiss===-1 ? rows.length : firstCleanMiss;
+  const days = study ? [4,9,20,45][Math.min(study,4)-1] : 0;
+  const next = days ? last.at+days*dayMs : Math.min(last.at,Date.now());
+  const due = next <= Date.now();
+  const label = !study ? 'Da ripetere' : study>=3 ? 'Consolidata' : 'In consolidamento';
+  return {status:label,tone:(!study||due)?'warn':'good',last,rows,errors,next,due,study};
+}
+function reviewQueue(dueOnly=false, all=attempts()) {
+  return allPositions.map(item=>({item,p:profile(item,all)})).filter(({p})=>p.last&&(!dueOnly||p.due))
+    .sort((a,b)=>Number(b.p.due)-Number(a.p.due) || (a.p.due ? (Number(a.p.study>0)-Number(b.p.study>0) || b.p.errors-a.p.errors || a.p.next-b.p.next) : a.p.next-b.p.next));
+}
+function recurring(all=attempts()) {
+  const counts = new Map();
+  all.filter(isError).forEach(a=>{
+    const sample=byId(a.pid);
+    if (sample) counts.set(themeName(sample),(counts.get(themeName(sample))||0)+1);
+  });
+  return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'it'));
+}
+function summary(all=attempts()) {
+  const solved = new Set(all.filter(isSolved).map(a=>a.pid)).size;
+  const clean = all.filter(a=>a.outcome==='clean').length;
+  const average=all.length ? Math.round(all.reduce((sum,a)=>sum+a.seconds,0)/all.length) : 0;
+  return {solved,clean,average,total:all.length,due:reviewQueue(true,all).length};
+}
+function boardMarkup(source, options={}) {
+  const {cells,turn,last=[],selected,wrong,flipped=false}=source;
+  const single = options.play;
+  const highlight = options.featured || [];
+  const nodes = Array.from({length:64},(_,i)=>{
+    const index=flipped?63-i:i, piece=cells[index], name=square(index);
+    const tag=single?'button':'div';
+    const label=piece ? name+', '+pieceLabel(piece) : name+', vuota';
+    const styling=[(fileOf(index)+rowOf(index))%2?'dark':'light',last?.includes(index)?'last':'',selected===index?'selected':'',wrong===index?'wrong':'',highlight.includes(index)?'featured':''].join(' ');
+    return '<'+tag+' class="sq '+styling+'" '+(single?'type="button" data-action="square" data-square="'+index+'" aria-label="'+label+'" '+(selected===index?'aria-pressed="true" ':'')+'tabindex="'+(index===focusedCell?0:-1)+'"':'')+(i%8===0?' data-rank="'+name[1]+'"':'')+(i>=56?' data-file="'+name[0]+'"':'')+'>'+(piece?'<svg aria-hidden="true" class="piece '+(color(piece)==='w'?'white':'black')+'" viewBox="0 0 64 64"><use href="#piece-'+piece.toLowerCase()+'"></use></svg>':'')+'</'+tag+'>';
+  });
+  const diagram = cells.map((piece,i)=>piece?square(i)+' '+pieceLabel(piece):'').filter(Boolean).join(', ');
+  const accessible = options.decorative?'aria-hidden="true"':single?'role="group" aria-label="Scacchiera interattiva, muove il '+nameOf(turn)+'"':'role="img" aria-label="'+esc('Scacchiera, '+diagram+'. Muove il '+nameOf(turn)+'.')+'"';
+  return '<div class="chessboard" '+accessible+'>'+nodes.join('')+'</div>';
+}
+function boardCard(item, source, play=false) {
+  const turn=source.turn;
+  const start=item.previous?'<p class="footnote">Ultima mossa · '+esc(item.previous[1])+'</p>':'';
+  return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+start+'</section>';
+}
+function nav(active) {
+  const groups=[['STUDIO',['panoramica','allenamento','posizioni','ripasso','statistiche']],['SVILUPPO',['laboratorio','versioni']]];
+  const count=reviewQueue(true).length;
+  $('#nav').innerHTML=groups.map(([label,keys])=>'<nav class="nav-group" aria-label="'+label+'"><p>'+label+'</p>'+keys.map(key=>'<a class="nav-link" href="#'+key+'" '+(active===key?'aria-current="page"':'')+'>'+icon(pages[key][1])+pages[key][0]+(key==='ripasso'&&count?'<span class="nav-count">'+count+'</span>':'')+'</a>').join('')+'</nav>').join('');
+  $('#breadcrumb').textContent=pages[active]?.[0] || 'Panoramica';
+  $('#demo-text').textContent=state.demo?'Dati dimostrativi':memoryOnly?'Salvataggio disattivato':'Dati locali';
+}
+function route() {
+  const [page,detail]=location.hash.slice(1).split('/');
+  return [pages[page]?page:'panoramica',detail];
+}
+function goto(hash) {
+  if (location.hash==='#'+hash) render();
+  else location.hash=hash;
+}
+function render() {
+  const [page,detail]=route();
+  nav(page);
+  const views={panoramica:dashboard,allenamento:workout,posizioni:detail&&byId(detail)?positionPage:catalogPage,ripasso:reviewPage,statistiche:statsPage,laboratorio:labPage,versioni:versionsPage};
+  main.innerHTML=views[page](detail);
+}
+function metric(label,glyph,tone,value,suffix,sub,bar) {
+  return '<article class="card metric"><div class="metric-top">'+tile(glyph,tone)+esc(label)+'</div><div class="metric-value">'+esc(value)+(suffix?'<small>'+esc(suffix)+'</small>':'')+'</div>'+(bar===undefined?'<p class="metric-sub">'+esc(sub)+'</p>':progress(bar)+'<p class="metric-sub">'+esc(sub)+'</p>')+'</article>';
+}
+function modeCard(key) {
+  const m=modes[key];
+  return '<button class="card mode-card" data-action="select-mode" data-mode="'+key+'">'+tile(m.icon,m.tone)+'<strong>'+m.name+'</strong><small>'+m.short+'</small></button>';
+}
+function miniArt() {
+  const featured=byId('game-knight');
+  const art='<svg class="hero-art" aria-hidden="true" viewBox="0 0 470 290" preserveAspectRatio="xMidYMid slice"><defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="currentColor"/></pattern></defs><path d="M22 0h448v290H22z" fill="url(#dots)"/><g stroke="currentColor" fill="none"><circle cx="233" cy="155" r="113"/><circle cx="233" cy="155" r="134"/><path d="M233 5v280M54 155h369M63 62l343 173M65 244 395 67"/></g><g fill="currentColor"><circle cx="100" cy="155" r="3"/><circle cx="366" cy="155" r="3"/><circle cx="233" cy="22" r="3"/><path d="M70 67h35m-17-17v35m281 137h31m-16-16v32"/></g></svg>';
+  return '<div class="hero-visual" aria-hidden="true">'+art+'<div class="hero-tile">'+boardMarkup(initialFor(featured),{decorative:true,featured:[indexOf('d4'),indexOf('f3')]})+'</div><span class="hero-feature">'+icon('target')+' Tattica · Il cavallo avanzato</span></div>';
+}
+function queueRow({item,p}) {
+  return '<li class="row"><span class="mini-board">'+boardMarkup(initialFor(item),{decorative:true})+'</span><span class="row-main"><strong>'+esc(item.title)+'</strong><small>'+esc(themeName(item))+' · '+esc(item.level)+'</small></span>'+pill(p.study?'Consolida':'Da ripetere',p.tone)+'<a class="btn small outline" href="#posizioni/'+item.id+'">Apri</a></li>';
+}
+function mistakesList(rows, limit=rows.length) {
+  return rows.length ? '<ul class="clean-list">'+rows.slice(0,limit).map(([label,count])=>'<li class="row">'+tile('warning','amber')+'<span class="row-main"><strong>'+esc(label)+'</strong><small>'+count+(count===1?' tentativo critico':' tentativi critici')+'</small></span></li>').join('')+'</ul>' : empty('Gli errori compariranno dopo i primi esercizi.');
+}
+function difficultyProgress(all) {
+  const solved=new Set(all.filter(isSolved).map(a=>a.pid));
+  return ['Base','Intermedio','Avanzato'].map(level=>{
+    const group=allPositions.filter(x=>x.level===level);
+    return [level,group.filter(x=>solved.has(x.id)).length,group.length];
+  });
+}
+function dashboard() {
+  const a=attempts(), s=summary(a), queue=reviewQueue(true,a);
+  return frame('Panoramica','Allenati, ripassa gli errori e segui i tuoi progressi.')+
+    '<section class="hero"><div class="hero-copy"><span class="eyebrow">'+icon('spark')+' Allenamento scacchistico</span><h2>Occhio alla<br><em>mossa.</em></h2><p>Trova l’idea sulla scacchiera e portala nella prossima partita.</p><div class="hero-actions">'+act('Continua il percorso','start','lime','data-mode="path"','play')+'<a class="btn ghost" href="#ripasso">'+icon('repeat')+' Vai al ripasso</a></div></div>'+miniArt()+'</section>'+
+    '<div class="metrics">'+metric('Posizioni risolte','board','',s.solved,'/ 31',percent(s.solved,31)+'% del catalogo',percent(s.solved,31))+metric('Precisione','target','blue',s.total?percent(s.clean,s.total)+'%':'—','',s.clean+' senza aiuti o errori')+metric('Tempo medio','clock','lav',s.total?clockText(s.average):'—','',s.total+' tentativi registrati')+metric('Da ripassare','repeat','amber',s.due,'','Posizioni in coda oggi')+'</div>'+
+    '<section><div class="section-head"><div><h2>Modalità di allenamento</h2></div><a class="btn link" href="#allenamento">Tutte le modalità</a></div><div class="mode-grid">'+['path','practice','daily','blitz','threat'].map(modeCard).join('')+'</div></section>'+
+    '<div class="split">'+panel('Ripasso in coda','I prossimi esercizi, in ordine di priorità.',queue.length?'<ul class="clean-list">'+queue.slice(0,3).map(queueRow).join('')+'</ul><a class="btn link" href="#ripasso">Apri la coda di ripasso</a>':empty('Per oggi sei in pari.'))+panel('Errori ricorrenti','Motivi da riconoscere più in fretta.',mistakesList(recurring(a),3))+'</div>'+
+    '<div class="dashboard-levels">'+panel('Progresso per difficoltà','Posizioni risolte sul totale del livello.',difficultyProgress(a).map(([label,n,max])=>bar(label,n,max,n+' / '+max)).join(''))+'</div>';
+}
+
+function shuffled(items, seed) {
+  const result = [...items];
+  for (let i=result.length-1;i>0;i--) {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const j=seed%(i+1);
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  return result;
+}
+function makeQueue(mode, topic, id) {
+  if (mode==='single') return [byId(id)].filter(Boolean);
+  if (mode==='review') return reviewQueue(true).map(x=>x.item);
+  if (mode==='threat') return threatPositions;
+  if (mode==='path') return training.filter(item=>topic==='all'||item.cat===topic);
+  if (mode==='daily') {
+    const seed=Number(localDay().replaceAll('-',''));
+    const pool=shuffled(training,seed);
+    const selected=['tactics','defense','opening','ending'].map(cat=>pool.find(item=>item.cat===cat));
+    return [...selected,pool.find(item=>!selected.includes(item))];
+  }
+  if (mode==='blitz') return shuffled(training,Date.now()>>>0).slice(0,5);
+  const all=attempts();
+  const playCount = item => all.filter(a=>a.pid===item.id && a.mode==='practice').length;
+  const pool=shuffled(gamePositions,Date.now()>>>0).sort((a,b)=>playCount(a)-playCount(b));
+  const selected=[];
+  const seen=new Set();
+  for (const {item} of reviewQueue(true,all)) {
+    const theme=themeOf(item);
+    if (seen.has(theme)) continue;
+    const eligible=x=>x.id!==item.id&&!selected.includes(x);
+    const similar=x=>eligible(x)&&themeOf(x)===theme;
+    const match=pool.find(similar)||training.find(similar)||pool.find(x=>eligible(x)&&x.cat===item.cat);
+    if (!match) continue;
+    selected.push(match);
+    seen.add(theme);
+    if (selected.length===2) break;
+  }
+  return [...selected,...pool.filter(x=>!selected.includes(x))].slice(0,5);
+}
+function start(mode, topic='all', id) {
+  if (!modes[mode]) return;
+  leaveExercise();
+  const queue=makeQueue(mode,topic,id);
+  const step=mode==='path'&&state.paths[topic]<queue.length?state.paths[topic]:0;
+  session={mode,topic,queue,step:step||0,results:[]};
+  loadExercise();
+  goto('allenamento/sessione');
+}
+function loadExercise() {
+  const item=session.queue[session.step];
+  if (!item) {session.exercise=null;return;}
+  const initial=initialFor(item);
+  session.exercise={...initial,item,flipped:initial.turn==='b',ply:0,selected:null,wrong:null,hints:0,errors:0,started:session.mode==='blitz'?null:Date.now(),feedback:'',tone:'',threatCleared:!item.threat,canPlay:true,replay:-1};
+  focusedCell=initial.cells.indexOf(initial.turn==='w'?'K':'k');
+}
+function elapsed(exercise) {
+  return exercise.started===null?0:Math.max(0,Math.round((Date.now()-exercise.started)/1000));
+}
+function record(exercise,outcome) {
+  const attempt={id:uid(),pid:exercise.item.id,mode:session.mode,outcome,hints:exercise.hints,errors:exercise.errors,seconds:outcome==='timeout'?30:elapsed(exercise),at:Date.now()};
+  state.attempts.push(attempt);
+  if (session.mode==='path' && outcome!=='interrupted') state.paths[session.topic]=session.step+1;
+  save();
+  return attempt;
+}
+function leaveExercise() {
+  const exercise=session?.exercise;
+  if (exercise && !exercise.done && exercise.errors) record(exercise,'interrupted');
+  session=null;
+}
+function finish(outcome) {
+  const e=session.exercise;
+  if (e.done) return;
+  e.done=record(e,outcome);
+  session.results.push(e.done);
+  e.selected=e.wrong=null;
+  e.feedback=({clean:'Risolto senza aiuti.',assisted:'Risolto. Rivedi il motivo per fissarlo.',revealed:'Soluzione aperta. La posizione entra nel ripasso.',timeout:'Tempo scaduto. Ritroverai la posizione nel ripasso.'})[outcome];
+  e.tone=isSolved(e.done)?'good':'bad';
+  e.promotion=null;
+  if (!isSolved(e.done)) replay(session.exercise.item.moves.length, false);
+  render();
+  const status=$('#exercise-status');
+  if (status) status.focus({preventScroll:true});
+}
+function replay(plies, refresh=true) {
+  const e=session.exercise;
+  const initial=initialFor(e.item);
+  Object.assign(e,initial);
+  for (const code of e.item.moves.slice(0,plies)) {
+    e.last=apply(e.cells,code);
+    e.turn=other(e.turn);
+  }
+  e.replay=plies;
+  if(refresh)render();
+}
+function modeMenu(chosen) {
+  const mode=modes[chosen]?chosen:'path';
+  const m=modes[mode];
+  return frame('Allenamento','Scegli come esercitarti sulla scacchiera.')+
+    '<div class="mode-grid">'+['path','practice','daily','blitz','threat','review'].map(modeCard).join('')+'</div>'+
+    panel(m.name,m.description,(mode==='path'?'<div class="tag-row">'+Object.entries(topics).map(([key,label])=>act(label,'start',key==='all'?'primary':'outline','data-mode="path" data-topic="'+key+'"')).join('')+'</div>':'<div class="actions">'+act('Inizia','start','primary','data-mode="'+mode+'"','play')+'</div>')+
+    '<p class="footnote">Tocca un pezzo, poi la casa di arrivo. Nelle sequenze l’avversario risponde automaticamente. I tentativi, i tempi e gli indizi vengono registrati sul dispositivo.</p>');
+}
+function workout(chosen) {
+  if(chosen!=='sessione'||!session)return modeMenu(chosen);
+  const e=session.exercise;
+  if(!e) {
+    const results=session.results;
+    const heading=results.length?'Sessione completata':session.mode==='review'?'Ripasso in pari':'Sessione vuota';
+    return frame(modes[session.mode].name,'Riepilogo della sessione.')+
+      '<div class="session-summary">'+panel(heading,'',results.length?'<p>'+results.filter(isSolved).length+' risolte su '+results.length+' · '+results.filter(x=>x.outcome==='clean').length+' senza aiuti · '+clockText(results.reduce((total,x)=>total+x.seconds,0))+' di gioco</p>':'<p class="muted">Non ci sono posizioni pronte in questa modalità.</p>')+
+      '<div class="actions"><a class="btn primary" href="#allenamento">Scegli modalità</a><a class="btn outline" href="#panoramica">Panoramica</a></div></div>';
+  }
+  const p=e.item;
+  const mode=modes[session.mode];
+  const count='Posizione '+(session.step+1)+' di '+session.queue.length;
+  const waiting=session.mode==='blitz'&&e.started===null;
+  const identifying=!e.threatCleared&&!e.done;
+  const timer=session.mode==='blitz'&&!waiting&&!e.done?'<span class="pill timer" id="timer">'+clockText(Math.max(0,Math.ceil((e.started+30000-Date.now())/1000)))+'</span>':'';
+  const question=identifying?'Che cosa vuole ottenere l’avversario con l’ultima mossa?':p.ask;
+  const choices=identifying?p.threat.choices.map((label,i)=>act(label,'threat-choice','outline choice','data-choice="'+i+'"')).join(''):'';
+  const promotion=e.promotion?'<div class="info-box"><b>Promuovi a</b><div class="actions">'+['q','r','b','n'].map(k=>act(kindNames[k],'promote','small outline','data-piece="'+k+'"')).join('')+act('Annulla','cancel-promotion','small outline')+'</div></div>':'';
+  const body=waiting?'<div class="card panel"><h2>Pronto per il Blitz?</h2><p class="desc">La scacchiera appare quando parte il timer.</p><div class="actions">'+act('Avvia 30 secondi','blitz-go','primary','','play')+'</div></div>':
+    '<div class="detail-grid">'+boardCard(p,e,!e.done)+'<section class="card panel"><div class="detail-tags">'+pill(topics[p.cat])+pill(p.level,p.level.toLowerCase())+timer+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(question)+'</p>'+choices+promotion+
+    '<div id="exercise-status" tabindex="-1" role="status" class="info-box '+e.tone+'" '+(!e.feedback?'hidden':'')+'>'+esc(e.feedback)+'</div>'+
+    (e.trial?'<div class="actions">'+act('Torna alla posizione','retry','primary','','repeat')+'</div>':'')+
+    (e.done?'<div class="info-box"><b>'+esc(p.san)+'</b>'+esc(p.lesson)+'</div><div class="actions">'+act(e.replay<0||e.replay===p.moves.length?'Rivedi la linea':'Passo successivo','replay','outline','','repeat')+act(session.step+1===session.queue.length?'Riepilogo':'Prossima posizione','next','primary')+'</div>':
+    !e.trial?'<div class="actions">'+act('Indizio'+(e.hints?' '+Math.min(e.hints,2)+'/2':''),'hint','outline',e.hints>=2?'disabled':'','bulb')+act('Mostra soluzione','reveal','outline')+'</div>':'')+'</section></div>';
+  return frame(mode.name,count,'<a class="btn outline" href="#allenamento">Esci dalla sessione</a>')+body;
+}
+function chooseSquare(i) {
+  const e=session?.exercise;
+  if (!e || e.done || e.started===null || !e.threatCleared || e.trial) return;
+  if (session.mode==='blitz'&&Date.now()-e.started>=30000) return finish('timeout');
+  const piece=e.cells[i];
+  const selected=e.selected;
+  if (selected===i) {
+    e.selected=null;
+  } else if (piece&&color(piece)===e.turn) {
+    e.selected=i;
+    e.wrong=null;
+  } else if (selected!==null) {
+    if (!playable(e.cells,e.turn,selected,i)) {
+      e.errors++;
+      e.wrong=i;
+      e.feedback='Mossa illegale. Controlla il percorso del pezzo e la sicurezza del re.';
+      e.tone='bad';
+    } else if (e.cells[selected].toLowerCase()==='p'&&[0,7].includes(rowOf(i))) {
+      e.promotion=square(selected)+square(i);
+      render();
+      $('[data-action="promote"]')?.focus();
+      return;
+    } else {
+      sendMove(square(selected)+square(i));
+      return;
+    }
+  }
+  boardFocus();
+}
+function movePosition(e,move) {
+  e.last=apply(e.cells,move);
+  e.turn=other(e.turn);
+}
+function sendMove(code) {
+  const e=session.exercise;
+  const {item}=e;
+  e.selected=null;
+  e.promotion=null;
+  if (code!==item.moves[e.ply]&&!(e.ply===0&&item.alts?.includes(code))) {
+    const example=e.ply===0&&item.misses?.[code];
+    e.errors++;
+    e.wrong=indexOf(code.slice(2,4));
+    e.feedback=example?example[1]:'Mossa legale. Cerca l’idea richiesta dalla consegna.';
+    e.tone='bad';
+    if (example) {
+      e.trial={cells:[...e.cells],turn:e.turn,last:e.last};
+      [code,...example[0]].forEach(move=>movePosition(e,move));
+      render();
+      $('[data-action="retry"]')?.focus({preventScroll:true});
+      return;
+    }
+    boardFocus();
+    return;
+  }
+  e.wrong=null;
+  movePosition(e,code);
+  e.ply++;
+  if (e.ply===item.moves.length) return finish(e.hints||e.errors?'assisted':'clean');
+  movePosition(e,item.moves[e.ply++]);
+  e.feedback='L’avversario ha risposto. Trova il seguito.';
+  e.tone='good';
+  boardFocus();
+}
+function boardFocus() {
+  render();
+  $('[data-square="'+focusedCell+'"]')?.focus({preventScroll:true});
+}
+function useHint() {
+  const e=session.exercise;
+  if (e.hints>=2) return;
+  if (!e.threatCleared) {
+    e.feedback=e.hints?e.item.threat.idea:'Guarda il pezzo appena mosso e quali case controlla.';
+  } else if (!e.ply) {
+    e.feedback=e.item.hints[e.hints];
+  } else {
+    const next=e.item.moves[e.ply];
+    const code=e.hints?square(indexOf(next.slice(2,4))):next.slice(0,2);
+    e.feedback=e.item.follow?.[e.hints] || (e.hints?'La casa d’arrivo è '+code+'.':'Cerca la mossa del pezzo in '+code+'.');
+  }
+  e.hints++;
+  e.tone='';
+  render();
+  const focusTarget = e.hints<2 ? $('[data-action="hint"]') : $('#exercise-status');
+  focusTarget?.focus({preventScroll:true});
+}
+function identify(choice) {
+  const e=session.exercise;
+  const t=e.item.threat;
+  e.threatCleared=choice===t.answer;
+  e.feedback=e.threatCleared?t.idea:'Riguarda il pezzo che si è mosso e prova un’altra risposta.';
+  e.tone=e.threatCleared?'good':'bad';
+  if(!e.threatCleared)e.errors++;
+  render();
+  if(e.threatCleared)$('#exercise-status')?.focus({preventScroll:true});
+  else $('button[data-choice="'+choice+'"]')?.focus({preventScroll:true});
+}
+
+function filtersMarkup() {
+  return '<form class="card filters" id="filters">'+select('mode','Modalità',[['','Tutte'],...Object.entries(modes).map(([id,m])=>[id,m.name])],catalog.mode)+select('level','Difficoltà',[['','Tutte'],...['Base','Intermedio','Avanzato'].map(x=>[x,x])],catalog.level)+select('outcome','Esito',[['','Tutti'],['unplayed','Mai tentata'],...Object.entries(outcomes)],catalog.outcome)+'<label class="field"><span>Data del tentativo</span><input name="date" type="date" value="'+esc(catalog.date)+'"></label>'+act('Azzera','filters-clear','outline')+'</form>';
+}
+function catalogPage() {
+  const all=attempts();
+  const hasAttemptFilter=catalog.mode||catalog.outcome||catalog.date;
+  const rows=allPositions.map(item=>({item,p:profile(item,all)})).filter(({item,p})=>{
+    if(catalog.level&&item.level!==catalog.level)return false;
+    if(catalog.outcome==='unplayed')return !p.rows.length&&!catalog.date&&(!catalog.mode||eligibleMode(item,catalog.mode));
+    if(!hasAttemptFilter)return true;
+    if(catalog.mode&&!catalog.outcome&&!catalog.date)return eligibleMode(item,catalog.mode);
+    return p.rows.some(a=>(!catalog.mode||a.mode===catalog.mode)&&(!catalog.outcome||a.outcome===catalog.outcome)&&(!catalog.date||localDay(new Date(a.at))===catalog.date));
+  });
+  return frame('Posizioni','Le 31 posizioni di Scacco Sprint con diagrammi, soluzioni e stato di apprendimento.')+filtersMarkup()+'<p class="legend">'+rows.length+' posizioni'+(catalog.mode&&!catalog.outcome&&!catalog.date?' disponibili nella modalità o già giocate':'')+'</p>'+
+    (rows.length?'<div class="card table-wrap"><table class="data-table"><thead><tr><th scope="col">N.</th><th scope="col">Posizione</th><th scope="col">Tema</th><th scope="col">Difficoltà</th><th scope="col">Stato</th><th scope="col">Ultimo tentativo</th></tr></thead><tbody>'+rows.map(({item,p})=>'<tr><td>'+number(item.number)+'</td><td><a href="#posizioni/'+item.id+'">'+esc(item.title)+'</a></td><td>'+esc(themeName(item))+'</td><td>'+pill(item.level,item.level.toLowerCase())+'</td><td>'+pill(p.status,p.tone)+'</td><td>'+(p.last?dateText(p.last.at):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="card">'+empty('Nessuna posizione corrisponde ai filtri.')+'</div>');
+}
+function eligibleMode(item,mode) {
+  if(mode==='single')return true;
+  if(mode==='threat')return Boolean(item.threat);
+  if(mode==='review')return profile(item).due||profile(item).rows.some(a=>a.mode==='review');
+  if(mode==='daily')return makeQueue('daily').includes(item)||profile(item).rows.some(a=>a.mode===mode);
+  return training.includes(item);
+}
+function positionPage(id) {
+  const item=byId(id);
+  const p=profile(item);
+  if(onePreview?.id!==id)onePreview={id,flipped:false,plies:0,show:false,hints:false};
+  const source=initialFor(item);
+  source.flipped=onePreview.flipped;
+  for (const move of item.moves.slice(0,onePreview.plies)) movePosition(source,move);
+  const solution='<div class="actions">'+act(onePreview.show?'Nascondi soluzione':'Mostra soluzione','detail-solution','outline')+act(onePreview.hints?'Nascondi indizi':'Mostra indizi','detail-hint','outline','','bulb')+'</div>'+
+    (onePreview.hints?'<ol class="info-box" style="padding-left:29px">'+item.hints.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ol>':'')+
+    (onePreview.show?'<div class="info-box"><b>'+esc(item.san)+'</b>'+ (item.threat?'<p>'+esc(item.threat.idea)+'</p>':'')+'<p>'+esc(item.lesson)+'</p></div><div class="actions">'+act(onePreview.plies>=item.moves.length?'Riparti dalla posizione':'Avanza nella soluzione','detail-next','outline','','repeat')+'</div>':'');
+  return frame(item.title,'Posizione '+number(item.number)+' di 31 · '+themeName(item),'<a class="btn outline" href="#posizioni">Tutte le posizioni</a>')+
+    '<div class="detail-grid">'+boardCard(item,source)+'<div class="stack"><section class="card panel"><div class="detail-tags">'+pill(topics[item.cat])+pill(item.level,item.level.toLowerCase())+pill(p.status,p.tone)+'</div><h2>Consegna</h2><p>'+esc(item.ask)+'</p>'+solution+
+    '<div class="actions">'+act('Gioca la posizione','start','primary','data-mode="single" data-id="'+id+'"','play')+act('Annota una correzione','new-note','outline','data-position="'+id+'"','lab')+'</div></section>'+
+    panel('Apprendimento',p.last?'Ultimo tentativo · '+dateText(p.last.at)+' · '+outcomes[p.last.outcome]:'Posizione da iniziare.',p.last?'<p class="footnote">'+p.rows.length+' tentativi · '+p.errors+' errori o scadenze · Ripasso '+(p.due?'disponibile oggi':'dal '+dateText(p.next))+'</p>':'')+'</div></div>';
+}
+function reviewPage() {
+  const rows=reviewQueue(), due=rows.filter(x=>x.p.due), later=rows.filter(x=>!x.p.due);
+  const scheduled=later.length?'<ul class="clean-list">'+later.map(({item,p})=>'<li class="row"><span class="row-main"><strong>'+esc(item.title)+'</strong><small>'+dateText(p.next)+' · '+item.level+'</small></span><a class="btn small outline" href="#posizioni/'+item.id+'">Apri</a></li>').join('')+'</ul>':empty('Le posizioni corrette torneranno qui con una data di ripasso.');
+  return frame('Ripasso','Prima gli errori e le soluzioni viste, poi gli esercizi da consolidare.',act('Avvia il ripasso','start','primary','data-mode="review"'+(!due.length?' disabled':''),'play'))+
+    '<div class="split">'+panel('In coda oggi',due.length+' posizioni disponibili',due.length?'<ul class="clean-list">'+due.map(queueRow).join('')+'</ul>':empty('Per oggi sei in pari.'))+panel('Prossimi ripassi','Le risposte corrette senza aiuti allungano gli intervalli.',scheduled)+'</div>';
+}
+function bar(label,value,max,count) {
+  return '<div class="bar-row"><span>'+esc(label)+'</span>'+progress(percent(value,max))+'<b>'+esc(count??value)+'</b></div>';
+}
+function statsPage() {
+  const all=attempts(), s=summary(all);
+  const accuracy=Object.entries(outcomes).map(([key,label])=>[label,all.filter(a=>a.outcome===key).length]);
+  const levels=difficultyProgress(all);
+  const recent=[...all].sort(compareValues).slice(0,20);
+  const totalTime=all.reduce((sum,a)=>sum+a.seconds,0);
+  return frame('Statistiche','Tempi, difficoltà, esiti e motivi su cui tornare.')+
+    '<div class="metrics">'+metric('Posizioni risolte','board','',s.solved,'/ 31','Almeno una soluzione')+metric('Precisione','target','blue',s.total?percent(s.clean,s.total)+'%':'—','','Tentativi senza aiuti o errori')+metric('Tempo totale','clock','lav',clockText(totalTime),'','Minuti e secondi registrati')+metric('Tempo medio','clock','amber',s.total?clockText(s.average):'—','',s.total+' tentativi')+'</div>'+
+    '<div class="split" style="margin-bottom:15px">'+panel('Progresso per difficoltà','Posizioni risolte sul totale del livello.',levels.map(([label,n,max])=>bar(label,n,max,n+' / '+max)).join(''))+panel('Esiti','Distribuzione di tutti i tentativi.',accuracy.map(([label,n])=>bar(label,n,s.total,n)).join(''))+'</div>'+
+    '<div class="stack">'+panel('Errori ricorrenti','Tentativi con errori o tempo scaduto, per motivo.',mistakesList(recurring(all)))+
+    panel('Ultimi tentativi','Fino a 20 eventi, dal più recente.',recent.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Posizione</th><th>Modalità</th><th>Esito</th><th>Tempo</th><th>Indizi</th></tr></thead><tbody>'+recent.map(a=>'<tr><td>'+dateText(a.at)+'</td><td><a href="#posizioni/'+a.pid+'">'+esc(byId(a.pid).title)+'</a></td><td>'+modes[a.mode].name+'</td><td>'+pill(outcomes[a.outcome],a.outcome==='clean'?'good':'warn')+'</td><td>'+clockText(a.seconds)+'</td><td>'+a.hints+'</td></tr>').join('')+'</tbody></table></div>':empty('Completa un esercizio per vedere il primo tentativo.'))+'</div>';
+}
+
+function visibleNotes() {
+  if (!state.demo) return state.notes;
+  const at = new Date(state.seed+'T08:00:00').getTime()-dayMs;
+  return state.notes.concat(demoNotes.filter(demo=>!state.notes.some(note=>note.id===demo.id)).map(note=>({...note,at,fen:'',revisions:[],demo:true})));
+}
+function versions() { return [...baseVersions,...state.versions]; }
+function versionName(id) { return versions().find(version=>version.id===id)?.title || 'Versione importata'; }
+function previewNote(note) {
+  const revisions=note.revisions;
+  const item=note.position&&byId(note.position);
+  return '<li class="entry"><div class="detail-tags">'+pill(note.status,knowledge[note.status])+pill(note.kind)+(note.demo?pill('Esempio'):'')+'</div><h3>'+esc(note.title)+'</h3><p class="note-meta">'+esc(versionName(note.version))+' · '+dateText(note.at)+ (item?' · <a class="btn link small" href="#posizioni/'+item.id+'">'+esc(item.title)+'</a>':'')+'</p>'+
+    '<p>'+esc(note.text)+'</p>'+(note.fen?'<p class="note-meta">FEN · <code>'+esc(note.fen)+'</code></p>':'')+(note.review?'<p class="note-meta">Da verificare / riscontro · '+esc(note.review)+'</p>':'')+
+    '<div class="actions">'+act('Aggiorna nota','edit-note','small outline','data-note="'+esc(note.id)+'"')+'</div>'+
+    (revisions.length?'<details><summary>Cronologia della nota ('+revisions.length+')</summary><ol>'+revisions.slice().reverse().map(v=>'<li class="entry"><div class="note-meta">'+dateText(v.at)+' · '+esc(versionName(v.version))+' · '+esc(v.status)+' · '+esc(v.kind)+'</div><strong>'+esc(v.title)+'</strong><p>'+esc(v.text)+'</p>'+(v.fen?'<p class="note-meta">FEN · '+esc(v.fen)+'</p>':'')+(v.review?'<p class="note-meta">'+esc(v.review)+'</p>':'')+'</li>').join('')+'</ol></details>':'')+'</li>';
+}
+function labPage() {
+  const rows=visibleNotes().filter(x=>x.status===labTab&&(labVersion==='tutte'||x.version===labVersion)).sort(compareValues);
+  const tabs='<div class="tablist" aria-label="Stato della nota">'+Object.keys(knowledge).map(status=>act(status==='Confermato'?'Confermati':status==='Proposta'?'Proposte':status,'lab-tab','outline','data-status="'+status+'" aria-pressed="'+(status===labTab)+'"')).join('')+'</div>';
+  return frame('Laboratorio','Annota nuove posizioni e correzioni da verificare prima di inserirle nel catalogo.',act('Nuova nota','new-note','primary','','plus'))+
+    tabs+'<div class="card filters" id="lab-filter">'+select('labVersion','Versione',[['tutte','Tutte'],...versions().map(v=>[v.id,v.title])],labVersion)+'</div>'+
+    panel(labTab==='Confermato'?'Contenuti confermati':labTab==='Proposta'?'Proposte':'Ipotesi',labTab==='Confermato'?'Verifiche concluse e documentate.':'Appunti di lavoro in attesa di verifica.',rows.length?'<ul class="clean-list">'+rows.map(previewNote).join('')+'</ul>':empty('Nessuna nota in questa sezione.'))+
+    '<p class="footnote">Anche dopo la conferma, una nota resta nel laboratorio. Le 31 posizioni giocabili si aggiornano con una nuova versione del Site.</p>';
+}
+function versionsPage() {
+  const all=versions();
+  const rows=all.map(v=>[v.id,v.title]);
+  const selected=[comparison.left,comparison.right].map(id=>all.find(v=>v.id===id)||all[0]);
+  const box=v=>{
+    const notes=visibleNotes().flatMap(note=>[...note.revisions,note].filter(n=>n.version===v.id).map(n=>({...n,noteId:note.id})))
+      .sort(compareValues);
+    const latest=notes.filter((n,i)=>notes.findIndex(x=>x.noteId===n.noteId)===i);
+    return panel(v.title,v.date?dateText(new Date(v.date+'T12:00:00')):'Versione di partenza','<ul>'+v.changes.map(change=>'<li>'+esc(change)+'</li>').join('')+'</ul><p class="footnote"><strong>'+latest.length+'</strong> note collegate alla versione</p>'+
+      (latest.length?'<ul class="clean-list">'+latest.map(n=>'<li class="entry"><strong>'+esc(n.title)+'</strong><p>'+esc(n.text)+'</p><p class="note-meta">'+esc(n.status)+' · '+dateText(n.at)+'</p></li>').join('')+'</ul>':''));
+  };
+  return frame('Registro versioni','Confronta le modifiche e ritrova gli appunti associati a ogni versione.',act('Registra versione','new-version','primary','','plus'))+
+    '<div class="card filters version-selects" id="compare">'+select('left','Versione di partenza',rows,selected[0].id)+select('right','Versione da confrontare',rows,selected[1].id)+'</div>'+
+    '<div class="version-columns">'+selected.map(box).join('')+'</div><p class="footnote">Il confronto conserva le versioni delle note anche quando le aggiorni o le associ a una versione successiva.</p>';
+}
+function modal(title,html,onSubmit) {
+  dialog.innerHTML='<section class="dialog-body"><div class="dialog-head"><h2 id="dialog-title">'+esc(title)+'</h2><button class="icon-btn" data-action="close" aria-label="Chiudi">'+icon('close')+'</button></div>'+html+'</section>';
+  dialog.setAttribute('aria-labelledby','dialog-title');
+  const form=$('form',dialog);
+  if(form)form.addEventListener('submit',event=>{event.preventDefault();onSubmit(form,new FormData(form));});
+  if(!dialog.open)dialog.showModal();
+}
+function noteForm(position='',id='') {
+  const old=visibleNotes().find(n=>n.id===id);
+  const initial=old || {kind:position?'Correzione':'Nuova posizione',position,status:'Proposta',version:versions().at(-1).id};
+  modal(old?'Aggiorna nota':'Nuova nota','<form class="form-grid">'+
+    '<label class="field span"><span>Titolo</span><input name="title" maxlength="110" value="'+esc(initial.title)+'" required></label>'+
+    select('kind','Tipo',['Nuova posizione','Correzione','Nota didattica'].map(x=>[x,x]),initial.kind)+select('status','Stato',Object.keys(knowledge).map(x=>[x,x]),initial.status)+
+    select('position','Posizione collegata',[['','Nessuna'],...allPositions.map(x=>[x.id,number(x.number)+' · '+x.title])],initial.position)+select('version','Versione',versions().map(x=>[x.id,x.title]),initial.version)+
+    '<label class="field span"><span>FEN (facoltativa)</span><input name="fen" maxlength="120" placeholder="Diagramma e tratto" value="'+esc(initial.fen)+'"></label>'+
+    '<label class="field span"><span>Nota</span><textarea name="text" maxlength="3000" required>'+esc(initial.text)+'</textarea></label>'+
+    '<label class="field span"><span>Verifica o riscontro</span><textarea name="review" maxlength="2000" placeholder="Per confermare, indica come hai verificato mossa, linea o spiegazione.">'+esc(initial.review)+'</textarea></label>'+
+    '<div class="actions field span"><button class="btn primary" type="submit">Salva nota</button></div></form>',(form,data)=>{
+      const values=Object.fromEntries([...data].map(([key,value])=>[key,value.trim()]));
+      if(!values.title||!values.text||(values.status==='Confermato'&&!values.review)){
+        const field=!values.title?form.elements.title:!values.text?form.elements.text:form.elements.review;
+        field.setCustomValidity('Compila questo campo per salvare la nota.');
+        field.reportValidity();
+        field.addEventListener('input',()=>field.setCustomValidity(''),{once:true});
+        return;
+      }
+      const revisions=old?[...old.revisions,Object.fromEntries(Object.entries(old).filter(([key])=>!['id','revisions','demo'].includes(key)))]:[];
+      const note={id:old?.id||uid(),at:Date.now(),revisions,...values};
+      state.notes=state.notes.filter(x=>x.id!==note.id).concat(note);
+      labTab=note.status;
+      labVersion='tutte';
+      save();
+      dialog.close();
+      goto('laboratorio');
+      notify('Nota salvata.');
+    });
+}
+function versionForm() {
+  modal('Registra versione','<form class="form-grid"><label class="field"><span>Nome della versione</span><input name="title" maxlength="90" required></label><label class="field"><span>Data</span><input type="date" name="date" value="'+localDay()+'" required></label><label class="field span"><span>Modifiche, una per riga</span><textarea name="changes" maxlength="4000" required></textarea></label><div class="actions field span"><button type="submit" class="btn primary">Registra versione</button></div></form>',(form,data)=>{
+    const title=data.get('title').trim();
+    const changes=data.get('changes').trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(!title||!changes.length){notify('Inserisci un nome e almeno una modifica.');return;}
+    const version = {id:uid(),title,date:data.get('date'),changes};
+    state.versions.push(version);
+    comparison={left:comparison.right,right:version.id};
+    save();
+    dialog.close();
+    render();
+    notify('Versione registrata.');
+  });
+}
+function notify(message) {
+  const toast=$('#toast');
+  toast.textContent=message;
+  toast.hidden=false;
+  clearTimeout(notification);
+  notification=setTimeout(()=>{toast.hidden=true;},4300);
+}
+function fileDownload(name,blob) {
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=name;
+  document.body.append(link);
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  link.remove();
+}
+function exportBackup() {
+  fileDownload('Scacco-Sprint-backup-'+localDay()+'.json',new Blob([JSON.stringify({format:1,...state},null,2)],{type:'application/json'}));
+  notify('Backup esportato.');
+}
+function importBackup(file) {
+  if(!file)return;
+  if(file.size>3000000){notify('Il backup supera 3 MB.');return;}
+  file.text().then(raw=>{
+    const parsed=JSON.parse(raw);
+    const text=x=>typeof x==='string';
+    const time=x=>Number.isFinite(x)&&x>0&&x<=8640000000000000;
+    const nonnegative=x=>Number.isInteger(x)&&x>=0;
+    const date=x=>text(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x));
+    const noteFields=n=>n&&Object.hasOwn(knowledge,n.status)&&time(n.at)&&['title','text','kind','position','version','review','fen'].every(k=>text(n[k]));
+    const valid=parsed?.format===1&&Array.isArray(parsed.versions)&&Array.isArray(parsed.notes)&&Array.isArray(parsed.attempts)
+      &&parsed.versions.every(v=>v&&text(v.id)&&text(v.title)&&date(v.date)&&Array.isArray(v.changes)&&v.changes.every(text))
+      &&parsed.notes.every(n=>noteFields(n)&&text(n.id)&&Array.isArray(n.revisions)&&n.revisions.every(noteFields))
+      &&parsed.attempts.every(a=>a&&text(a.id)&&byId(a.pid)&&Object.hasOwn(modes,a.mode)&&Object.hasOwn(outcomes,a.outcome)&&time(a.at)&&nonnegative(a.seconds)&&nonnegative(a.hints)&&nonnegative(a.errors));
+    if(!valid)throw new Error('invalid');
+    function merge(left,right) {
+      return [...new Map([...left,...right].map(x=>[x.id,x])).values()];
+    }
+    state.attempts=merge(state.attempts,parsed.attempts);
+    state.versions=merge(state.versions,parsed.versions);
+    const notes=new Map(state.notes.map(n=>[n.id,n]));
+    for(const note of parsed.notes) {
+      const prior=notes.get(note.id);
+      const versions=new Map();
+      for(const rev of [...(prior?.revisions||[]),...(prior?[prior]:[]),...note.revisions,note]){
+        const {id,revisions,...values}=rev;
+        versions.set(JSON.stringify(values),values);
+      }
+      const [current,...revisions]=[...versions.values()].sort(compareValues);
+      notes.set(note.id,{id:note.id,...current,revisions:revisions.reverse()});
+    }
+    state.notes=[...notes.values()];
+    if(parsed.paths&&typeof parsed.paths==='object')for(const key of Object.keys(topics)){
+      if(nonnegative(parsed.paths[key]))state.paths[key]=Math.max(state.paths[key]||0,parsed.paths[key]);
+    }
+    save();
+    if(dialog.open)dialog.close();
+    render();
+    notify('Backup unito ai dati di questo dispositivo.');
+  }).catch(()=>notify('Il file non è un backup Scacco Sprint valido.'));
+}
+async function offlineDownload() {
+  if(location.protocol==='file:') {
+    notify('Stai usando la copia HTML offline.');
+    return;
+  }
+  try {
+    const response=await fetch('Scacco-Sprint-Offline.html');
+    if(!response.ok)throw Error('download');
+    fileDownload('Scacco-Sprint-Offline.html',new Blob([await response.text()],{type:'text/html'}));
+    notify('Apri il file scaricato nel browser. Per trasferire i progressi, usa il backup JSON.');
+  } catch { notify('Download non disponibile. Riapri il Site con una connessione attiva.'); }
+}
+function dataDialog() {
+  const active=state.demo;
+  modal('Dati sul dispositivo','<p>Partite, tempi e appunti sono salvati nel browser. Il backup permette di ritrovarli anche nella copia HTML offline.</p><div class="actions">'+
+    act(active?'Nascondi i dati dimostrativi':'Mostra i dati dimostrativi','toggle-demo','outline','','flask')+
+    act('Esporta backup','export','outline','','download')+act('Importa backup','import','outline')+'</div>');
+}
+const actions = {
+  start:b=>start(b.dataset.mode,b.dataset.topic,b.dataset.id),
+  'select-mode':b=>b.dataset.mode==='review'?goto('ripasso'):goto('allenamento/'+b.dataset.mode),
+  square:b=>{focusedCell=Number(b.dataset.square);chooseSquare(focusedCell);},
+  'blitz-go':()=>{session.exercise.started=Date.now();render();$('[data-square="'+focusedCell+'"]')?.focus();},
+  'threat-choice':b=>identify(Number(b.dataset.choice)),
+  hint:useHint,
+  reveal:()=>finish('revealed'),
+  next:()=>{session.step++;loadExercise();render();main.focus();},
+  replay:()=>{const e=session.exercise;replay(e.replay<0||e.replay===e.item.moves.length?0:e.replay+1);$('[data-action="replay"]')?.focus();},
+  promote:b=>sendMove(session.exercise.promotion+b.dataset.piece),
+  'cancel-promotion':()=>{session.exercise.promotion=null;boardFocus();},
+  retry:()=>{const e=session.exercise;Object.assign(e,e.trial,{trial:null,wrong:null});boardFocus();},
+  flip:()=>{if(route()[0]==='allenamento'&&session?.exercise)session.exercise.flipped=!session.exercise.flipped;else if(onePreview)onePreview.flipped=!onePreview.flipped;render();$('[data-action="flip"]')?.focus({preventScroll:true});},
+  'detail-solution':()=>{onePreview.show=!onePreview.show;if(!onePreview.show)onePreview.plies=0;render();$('[data-action="detail-solution"]')?.focus();},
+  'detail-hint':()=>{onePreview.hints=!onePreview.hints;render();$('[data-action="detail-hint"]')?.focus();},
+  'detail-next':()=>{const p=byId(onePreview.id);onePreview.plies=(onePreview.plies+1)%(p.moves.length+1);render();$('[data-action="detail-next"]')?.focus();},
+  'filters-clear':()=>{catalog={mode:'',level:'',outcome:'',date:''};render();$('[data-action="filters-clear"]')?.focus();},
+  'lab-tab':b=>{labTab=b.dataset.status;render();$('[data-status="'+labTab+'"]')?.focus();},
+  'new-note':b=>noteForm(b.dataset.position),
+  'edit-note':b=>noteForm('',b.dataset.note),
+  'new-version':versionForm,
+  close:()=>dialog.close(),
+  demo:dataDialog,
+  'toggle-demo':()=>{state.demo=!state.demo;save();dialog.close();render();notify(state.demo?'Dati dimostrativi visibili.':'Dati dimostrativi nascosti. I tuoi dati restano disponibili.');},
+  export:exportBackup,
+  import:()=>$('#import').click(),
+  offline:offlineDownload,
+  menu:()=>{const open=$('#sidebar').classList.toggle('open');$('[data-action="menu"]').setAttribute('aria-expanded',open);if(open)$('#sidebar a')?.focus();}
+};
+document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button[data-action]');
+  if(b&&actions[b.dataset.action]) {
+    event.preventDefault();
+    actions[b.dataset.action](b);
+  } else if($('#sidebar').classList.contains('open')&&!event.target.closest('#sidebar')) {
+    $('#sidebar').classList.remove('open');
+    $('[data-action="menu"]').setAttribute('aria-expanded',false);
+  }
+});
+document.addEventListener('change',event=>{
+  const el=event.target;
+  if(el.id==='import'){importBackup(el.files[0]);el.value='';return;}
+  if(el.closest('#filters'))catalog[el.name]=el.value;
+  else if(el.closest('#compare'))comparison[el.name]=el.value;
+  else if(el.closest('#lab-filter'))labVersion=el.value;
+  else return;
+  render();
+  $('main [name="'+el.name+'"]')?.focus({preventScroll:true});
+});
+document.addEventListener('submit',event=>{if(event.target.id==='filters')event.preventDefault();});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('#sidebar').classList.contains('open'))actions.menu();
+  const b=event.target.closest('[data-square]');
+  const offset={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key];
+  if(!b||!offset)return;
+  const i=Number(b.dataset.square);
+  const direction=session.exercise.flipped?-1:1;
+  const x=fileOf(i)+offset[0]*direction,y=rowOf(i)+offset[1]*direction;
+  if(x<0||x>7||y<0||y>7)return;
+  event.preventDefault();
+  focusedCell=y*8+x;
+  b.tabIndex=-1;
+  const next=$('[data-square="'+focusedCell+'"]');
+  next.tabIndex=0;
+  next.focus();
+});
+window.addEventListener('hashchange',()=>{
+  if(location.hash!=='#allenamento/sessione'&&session)leaveExercise();
+  $('#sidebar').classList.remove('open');
+  $('[data-action="menu"]').setAttribute('aria-expanded',false);
+  render();
+  window.scrollTo(0,0);
+  main.focus({preventScroll:true});
+});
+setInterval(()=>{
+  const timer=$('#timer');
+  const e=session?.exercise;
+  if(!timer||!e||e.done||e.started===null)return;
+  const seconds=Math.max(0,Math.ceil((e.started+30000-Date.now())/1000));
+  timer.textContent=clockText(seconds);
+  timer.classList.toggle('urgent',seconds<=8);
+  if(!seconds)finish('timeout');
+},200);
+if(navigator.serviceWorker&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(location.protocol==='file:')$('[data-action="offline"]').hidden=true;
+render();
+</script>
+</body>
+</html>
