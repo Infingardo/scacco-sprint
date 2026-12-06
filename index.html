@@ -33,6 +33,10 @@ dialog{border:1px solid #d4d6e9;border-radius:15px;padding:0;max-height:88vh;wid
 
 
 
+
+
+
+
 /* restyle arcade */
 :root{--bg:#eef0fb;--paper:#fff;--ink:#17153b;--muted:#5a5c7e;--line:#dadcf1;--court:#2a2ad4;--court-deep:#1b1a92;--flash:#ffc83d;--flash-deep:#c98d00;--hit:#ff5a4e;--go:#0fa979;--radius:14px;font-family:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 h1,h2,h3,strong{font-weight:780}
@@ -147,6 +151,24 @@ dialog::backdrop{background:#17153b99}
 .timer.urgent{animation:pulse .9s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 5px #ff5a4e40}}
 }
+
+/* usability pass */
+.btn.big{min-height:50px;padding:10px 22px;font-size:1.05rem}
+.nav-group+.nav-group{opacity:.75}
+.nav-group+.nav-group .nav-link{min-height:36px;font-size:.84rem}
+.section-head p{font-size:.88rem;color:var(--muted)}
+.task-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:var(--radius);padding:13px 16px;margin-bottom:14px;box-shadow:0 4px 0 var(--court)}
+.task-bar p{flex:1;min-width:220px;font-size:1.08rem;font-weight:650;line-height:1.35}
+.turn-badge{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border-radius:999px;padding:5px 12px 5px 7px;font-weight:820;font-stretch:110%;white-space:nowrap}
+.turn-badge .turn-dot{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+.turn-badge.black{background:var(--flash)}
+.turn-badge.black .turn-dot{background:var(--ink)}
+.task-bar .timer{margin-left:0;font-size:1.1rem;padding:5px 12px}
+@media(max-width:560px){.task-bar{padding:11px 12px;gap:9px}.task-bar p{font-size:1rem;min-width:0;flex-basis:100%;order:3}}
+.task-choices{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;order:4}
+.task-choices .choice{margin:0;background:#ffffff14;border:2px solid #ffffff59;color:#fff;box-shadow:none;min-height:46px;white-space:normal}
+.task-choices .choice:hover{background:#ffffff26;border-color:var(--flash)}
+.task-bar+.detail-grid .board-head>span:first-child{visibility:hidden}
 </style>
 
 
@@ -211,7 +233,7 @@ dialog::backdrop{background:#17153b99}
   <div class="workspace">
     <header class="topbar">
       <div class="top-location"><button class="icon-btn mobile-toggle" data-action="menu" aria-label="Apri menu" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button><span class="top-app">Spazio studio</span><span class="crumb-sep" data-icon="chevron"></span><span id="breadcrumb">Panoramica</span></div>
-      <div class="top-actions"><button class="icon-btn" data-action="cloud-account"><span id="account-label">Accedi</span></button><button class="demo-label" data-action="demo" title="Gestisci i dati dimostrativi"><span data-icon="flask"></span><span id="demo-text">Dati dimostrativi</span></button><button class="icon-btn export" data-action="export" title="Esporta il backup" aria-label="Esporta il backup" data-icon="download"></button></div>
+      <div class="top-actions"><button class="icon-btn" data-action="cloud-account" title="Accedi per ritrovare i progressi su altri dispositivi"><span id="account-label">Accedi</span></button><button class="demo-label" data-action="demo" title="Backup, importazione e dati dimostrativi"><span data-icon="flask"></span><span id="demo-text">Dati dimostrativi</span></button></div>
     </header>
     <main id="main" tabindex="-1"></main>
   </div>
@@ -475,7 +497,7 @@ const modes = {
   review:{name:'Ripasso',icon:'repeat',tone:'amber',short:'Riprendi gli errori',description:'Rivedi le posizioni in scadenza, in ordine di priorità.'},
   single:{name:'Posizione singola',icon:'board'}
 };
-const pages = {trappole:['Le trappole di Filippo','board'],panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
+const pages = {trappole:['Le trappole di Filippo','knight'],panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
 const outcomes = {clean:'Senza aiuti',assisted:'Con aiuti o errori',revealed:'Soluzione vista',timeout:'Tempo scaduto',interrupted:'Interrotto dopo un errore'};
 const knowledge = {'Confermato':'good','Ipotesi':'hyp','Proposta':'info'};
 const demoNotes = [
@@ -683,11 +705,11 @@ function boardCard(item, source, play=false) {
   return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+(route()[0]==='posizioni'&&onePreview?.show?moveArrows('detail-prev','detail-next',onePreview.plies,item.moves.length):route()[0]==='allenamento'&&source.done?moveArrows('replay-prev','replay-next',source.replay<0?item.moves.length:source.replay,item.moves.length):'')+start+'</section>';
 }
 function nav(active) {
-  const groups=[['STUDIO',['panoramica','allenamento','posizioni','trappole','ripasso','statistiche']],['SVILUPPO',['laboratorio','versioni']]];
+  const groups=[['Allenati',['panoramica','allenamento','ripasso','posizioni','trappole','statistiche']],['Strumenti',['laboratorio','versioni']]];
   const count=reviewQueue(true).length;
   $('#nav').innerHTML=groups.map(([label,keys])=>'<nav class="nav-group" aria-label="'+label+'"><p>'+label+'</p>'+keys.map(key=>'<a class="nav-link" href="#'+key+'" '+(active===key?'aria-current="page"':'')+'>'+icon(pages[key][1])+pages[key][0]+(key==='ripasso'&&count?'<span class="nav-count">'+count+'</span>':'')+'</a>').join('')+'</nav>').join('');
   $('#breadcrumb').textContent=pages[active]?.[0] || 'Panoramica';
-  $('#demo-text').textContent=state.demo?'Dati dimostrativi':memoryOnly?'Salvataggio disattivato':'Dati locali';
+  $('#demo-text').textContent=state.demo?'Dati dimostrativi':memoryOnly?'Salvataggio disattivato':'I miei dati';
 }
 function route() {
   const [page,detail]=location.hash.slice(1).split('/');
@@ -732,7 +754,7 @@ function metric(label,glyph,tone,value,suffix,sub,bar) {
 }
 function modeCard(key) {
   const m=modes[key];
-  return '<button class="card mode-card" data-action="select-mode" data-mode="'+key+'">'+tile(m.icon,m.tone)+'<strong>'+m.name+'</strong><small>'+m.short+'</small></button>';
+  return '<button class="card mode-card" data-action="start" data-mode="'+key+'">'+tile(m.icon,m.tone)+'<strong>'+m.name+'</strong><small>'+m.short+'</small></button>';
 }
 function miniArt() {
   const featured=byId('game-knight');
@@ -755,9 +777,9 @@ function difficultyProgress(all) {
 function dashboard() {
   const a=attempts(), s=summary(a), queue=reviewQueue(true,a);
   return frame('Panoramica','Allenati, ripassa gli errori e segui i tuoi progressi.')+
-    '<section class="hero"><div class="hero-copy"><span class="eyebrow">'+icon('spark')+' Allenamento scacchistico</span><h2>Occhio alla<br><em>mossa.</em></h2><p>Trova l’idea sulla scacchiera e portala nella prossima partita.</p><div class="hero-actions">'+act('Continua il percorso','start','lime','data-mode="path"','play')+'<a class="btn ghost" href="#ripasso">'+icon('repeat')+' Vai al ripasso</a></div></div>'+miniArt()+'</section>'+
+    '<section class="hero"><div class="hero-copy"><span class="eyebrow">'+icon('spark')+' Allenamento scacchistico</span><h2>Occhio alla<br><em>mossa.</em></h2><p>Trova l’idea sulla scacchiera e portala nella prossima partita.</p><div class="hero-actions">'+act(state.attempts.length?'Continua ad allenarti':'Allenati ora','start','lime big','data-mode="path"','play')+(queue.length?'<a class="btn ghost" href="#ripasso">'+icon('repeat')+' Ripassa '+queue.length+(queue.length===1?' posizione':' posizioni')+'</a>':'')+'</div></div>'+miniArt()+'</section>'+
+    '<section><div class="section-head"><div><h2>Oppure scegli una modalità</h2><p>Tocca una scheda e si parte subito.</p></div></div><div class="mode-grid">'+['practice','daily','blitz','threat','review'].map(modeCard).join('')+'</div></section>'+
     '<div class="metrics">'+metric('Posizioni risolte','board','',s.solved,'/ 31',percent(s.solved,31)+'% del catalogo',percent(s.solved,31))+metric('Precisione','target','blue',s.total?percent(s.clean,s.total)+'%':'—','',s.clean+' senza aiuti o errori')+metric('Tempo medio','clock','lav',s.total?clockText(s.average):'—','',s.total+' tentativi registrati')+metric('Da ripassare','repeat','amber',s.due,'','Posizioni in coda oggi')+'</div>'+
-    '<section><div class="section-head"><div><h2>Modalità di allenamento</h2></div><a class="btn link" href="#allenamento">Tutte le modalità</a></div><div class="mode-grid">'+['path','practice','daily','blitz','threat'].map(modeCard).join('')+'</div></section>'+
     '<div class="split">'+panel('Ripasso in coda','I prossimi esercizi, in ordine di priorità.',queue.length?'<ul class="clean-list">'+queue.slice(0,3).map(queueRow).join('')+'</ul><a class="btn link" href="#ripasso">Apri la coda di ripasso</a>':empty('Per oggi sei in pari.'))+panel('Errori ricorrenti','Motivi da riconoscere più in fretta.',mistakesList(recurring(a),3))+'</div>'+
     '<div class="dashboard-levels">'+panel('Progresso per difficoltà','Posizioni risolte sul totale del livello.',difficultyProgress(a).map(([label,n,max])=>bar(label,n,max,n+' / '+max)).join(''))+'</div>';
 }
@@ -814,7 +836,7 @@ function loadExercise() {
   const item=session.queue[session.step];
   if (!item) {session.exercise=null;return;}
   const initial=initialFor(item);
-  session.exercise={...initial,item,flipped:initial.turn==='b',ply:0,selected:null,wrong:null,hints:0,errors:0,started:session.mode==='blitz'?null:Date.now(),feedback:'',tone:'',threatCleared:!item.threat,canPlay:true,replay:-1};
+  session.exercise={...initial,item,flipped:initial.turn==='b',ply:0,selected:null,wrong:null,hints:0,errors:0,started:Date.now(),feedback:'',tone:'',threatCleared:!item.threat,canPlay:true,replay:-1};
   focusedCell=initial.cells.indexOf(initial.turn==='w'?'K':'k');
 }
 function elapsed(exercise) {
@@ -860,9 +882,9 @@ function replay(plies, refresh=true) {
 function modeMenu(chosen) {
   const mode=modes[chosen]?chosen:'path';
   const m=modes[mode];
-  return frame('Allenamento','Scegli come esercitarti sulla scacchiera.')+
+  return frame('Allenamento','Tocca una modalità per iniziare.')+
     '<div class="mode-grid">'+['path','practice','daily','blitz','threat','review'].map(modeCard).join('')+'</div>'+
-    panel(m.name,m.description,(mode==='path'?'<div class="tag-row">'+Object.entries(topics).map(([key,label])=>act(label,'start',key==='all'?'primary':'outline','data-mode="path" data-topic="'+key+'"')).join('')+'</div>':'<div class="actions">'+act('Inizia','start','primary','data-mode="'+mode+'"','play')+'</div>')+
+    panel('Percorso per tema','Allenati su un solo argomento, riprendendo da dove eri arrivato.','<div class="tag-row">'+Object.entries(topics).map(([key,label])=>act(label,'start',key==='all'?'primary':'outline','data-mode="path" data-topic="'+key+'"')).join('')+'</div>'+
     '<p class="footnote">Tocca un pezzo, poi la casa di arrivo. Nelle sequenze l’avversario risponde automaticamente. I tentativi, i tempi e gli indizi vengono registrati sul dispositivo.</p>');
 }
 function workout(chosen) {
@@ -885,7 +907,8 @@ function workout(chosen) {
   const choices=identifying?p.threat.choices.map((label,i)=>act(label,'threat-choice','outline choice','data-choice="'+i+'"')).join(''):'';
   const promotion=e.promotion?'<div class="info-box"><b>Promuovi a</b><div class="actions">'+['q','r','b','n'].map(k=>act(kindNames[k],'promote','small outline','data-piece="'+k+'"')).join('')+act('Annulla','cancel-promotion','small outline')+'</div></div>':'';
   const body=waiting?'<div class="card panel"><h2>Pronto per il Blitz?</h2><p class="desc">La scacchiera appare quando parte il timer.</p><div class="actions">'+act('Avvia 30 secondi','blitz-go','primary','','play')+'</div></div>':
-    '<div class="detail-grid">'+boardCard(p,e,!e.done)+'<section class="card panel"><div class="detail-tags">'+pill(topics[p.cat])+pill(p.level,p.level.toLowerCase())+timer+'</div><h2>'+esc(p.title)+'</h2><p>'+esc(question)+'</p>'+choices+promotion+
+    '<div class="task-bar"><span class="turn-badge'+(initialFor(p).turn==='b'?' black':'')+'"><span class="turn-dot"></span>Gioca il '+nameOf(initialFor(p).turn)+'</span><p>'+esc(question)+'</p>'+timer+(choices?'<div class="task-choices">'+choices+'</div>':'')+'</div>'+
+    '<div class="detail-grid">'+boardCard(p,e,!e.done)+'<section class="card panel"><div class="detail-tags">'+pill(topics[p.cat])+pill(p.level,p.level.toLowerCase())+'</div><h2>'+esc(p.title)+'</h2>'+promotion+
     '<div id="exercise-status" tabindex="-1" role="status" class="info-box '+e.tone+'" '+(!e.feedback?'hidden':'')+'>'+esc(e.feedback)+'</div>'+
     (e.trial?'<div class="actions">'+act('Torna alla posizione','retry','primary','','repeat')+'</div>':'')+
     (e.done?'<div class="info-box"><b>'+esc(p.san)+'</b>'+esc(p.lesson)+'</div><div class="actions">'+act(e.replay<0||e.replay===p.moves.length?'Rivedi la linea':'Passo successivo','replay','outline','','repeat')+act(session.step+1===session.queue.length?'Riepilogo':'Prossima posizione','next','primary')+'</div>':
