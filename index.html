@@ -112,7 +112,7 @@ const training = [
  {id:'opposizione',cat:'ending',title:'Una casa di distanza',fen:'8/4k3/8/8/3PK3/8/8/8 w',ask:'Prendi l’opposizione diretta con il Bianco e, dopo la risposta, aggira il re nero.',moves:['e4e5','e7f7','e5d6'],san:'Re5 Rf7 Rd6',hints:['Lascia una sola casa fra i due re, sulla stessa colonna.','Gioca Re5. Il re nero dovrà spostarsi da e7.'],lesson:'Re5 lascia e6 fra i due re e tocca al Nero muovere. Dopo …Rf7, Rd6 conquista d7 per il pedone.'},
  {id:'inchiodato',cat:'tactics',title:'Il pezzo immobile',fen:'4k3/4n3/8/2B5/8/8/8/4R1K1 w',ask:'Cattura il cavallo con la torre dando scacco e senza perdere la torre alla mossa successiva.',moves:['e1e7'],san:'Txe7+',hints:['Il cavallo sta fra la torre e il suo re.','Verifica chi protegge e7 prima di catturare.'],lesson:'L’alfiere c5 difende e7 lungo c5–d6–e7. Per questo il re nero non può riprendere la torre dopo Txe7+. Controlla sempre chi difende la casa d’arrivo.'},
  {id:'scozzese',cat:'opening',title:'Il centro si apre',fen:'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w',ask:'Dopo 1.e4 e5 2.Cf3 Cc6, entra nella Partita scozzese e riprendi in d4 con un pezzo minore.',moves:['d2d4','e5d4','f3d4'],san:'3.d4 exd4 4.Cxd4',hints:['Sfida subito il pedone e5.','Dopo …exd4, il cavallo f3 può riprendere in centro.'],lesson:'Con 3.d4 apri il centro. Dopo …exd4, Cxd4 porta il cavallo in una casa centrale e libera f3.'},
- {id:'infilata',cat:'tactics',title:'Dietro al re',fen:'q7/k7/7R/1K1B4/8/8/8/8 w',ask:'Con il Bianco, dai uno scacco di torre che guadagni la donna alla mossa successiva.',moves:['h6a6','a7b8','a6a8'],san:'Ta6+ Rb8 Txa8+',hints:['Re e donna neri sono sulla stessa colonna.','La tua torre è al sicuro in a6 grazie al re b5.'],lesson:'Ta6+ costringe il re a lasciare la colonna a. L’alfiere d5 copre a8, quindi il re non può riprendere la torre dopo Txa8+.'},
+ {id:'infilata',cat:'tactics',title:'Dietro al re',fen:'q7/k7/7R/1K1B4/8/8/8/8 w',ask:'Con il Bianco, dai uno scacco di torre lungo la colonna a che guadagni la donna alla mossa successiva.',moves:['h6a6','a7b8','a6a8'],san:'Ta6+ Rb8 Txa8+',hints:['Re e donna neri sono sulla stessa colonna.','La tua torre è al sicuro in a6 grazie al re b5.'],lesson:'Ta6+ costringe il re a lasciare la colonna a. L’alfiere d5 copre a8, quindi il re non può riprendere la torre dopo Txa8+.'},
  {id:'corsa',cat:'ending',title:'Una corsa e uno scacco',fen:'1k6/7P/8/8/8/p7/8/6K1 w',ask:'Promuovi con scacco alla donna con il Bianco.',moves:['h7h8q'],san:'h8=D+',hints:['Il pedone h è pronto a promuovere.','Una donna in h8 dà scacco sulla traversa del re nero.'],lesson:'Promuovere con scacco costringe il Nero a occuparsi del re prima di spingere il pedone a. Qui anche la torre darebbe scacco, ma la donna offre più possibilità per fermare il pedone.'},
  {id:'siciliana',cat:'opening',title:'La risposta asimmetrica',fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b',ask:'Dopo 1.e4, gioca la Difesa siciliana con il Nero.',moves:['c7c5'],san:'1…c5',hints:['Contesta d4 con un pedone laterale.','Spingi di due case il pedone della colonna c.'],lesson:'1…c5 controlla d4. Se il Bianco apre il centro con d4, il Nero può scambiare il pedone c con un pedone centrale.'},
  {id:'interponi',cat:'defense',title:'Un pezzo fra i due',fen:'4r1k1/8/8/8/8/8/2N2PPP/4K3 w',ask:'Sei sotto scacco. Para lo scacco interponendo il cavallo senza offrirlo gratis.',moves:['c2e3'],san:'Ce3',hints:['Il cavallo c2 può saltare sulla colonna e.','Interponilo su una casa difesa dal pedone f2.'],lesson:'Ce3 interrompe la linea di scacco. Dopo …Txe3+ puoi riprendere con fxe3. In scacco valuta sempre tre risposte: catturare, interporre, muovere il re.'},
@@ -166,12 +166,12 @@ const gamePositions = [
   hints:['Immagina che al posto della donna ci sia una torre nera in d1.','I pedoni f2, g2 e h2 tolgono al re tutte le uscite.'],
   lesson:'h3, g3 e f3 liberano una fuga. Nella posizione iniziale lo scambio in d1 permette al Nero di sfruttare la prima traversa. Abituati a calcolare la ricattura prima di cambiare.',
   misses:{e1d1:[['d8d1','e3e1','d1e1'],'Txd1? Txd1+ De1 Txe1#. Il re bianco resta chiuso dai propri pedoni.']}},
- {id:'game-rook',cat:'ending',theme:'passed',title:'Posizione da partita',fen:'8/r5k1/1P6/8/8/8/5KP1/7R w',
+ {id:'game-rook',cat:'ending',theme:'passed',title:'Posizione da partita',fen:'8/3r2k1/1P6/8/8/8/5KP1/7R w',
   ask:'Tocca al Bianco. Metti la torre dietro il pedone passato per sostenerne l’avanzata.',
   moves:['h1b1'],san:'Tb1',
   hints:['Il pedone b6 è la tua risorsa. Quale pezzo può difenderlo lungo la colonna?','La torre può andare in b1 e sostenere b6 da dietro.'],
   lesson:'Tb1 mette la torre dietro il pedone passato. Dopo la spinta b7, se la colonna rimane libera, la torre continua a proteggerlo dalla stessa casa.',
-  misses:{b6b7:[['a7b7'],'b7 subito perde il pedone dopo …Txb7. Metti prima la torre sulla colonna b.'],h1h7:[['g7h7'],'Th7+ sembra attiva, ma la torre è indifesa. Il re nero la cattura in h7.']}},
+  misses:{b6b7:[['d7b7'],'b7 subito perde il pedone dopo …Txb7. Metti prima la torre sulla colonna b.'],h1h7:[['g7h7'],'Th7+ sembra attiva, ma la torre è indifesa. Il re nero la cattura in h7.']}},
  {id:'game-square',cat:'ending',theme:'square',title:'Posizione da partita',fen:'8/8/7p/1P3k2/8/8/7K/8 b',
   ask:'Tocca al Nero. Salva la corsa del pedone b bianco entrando col re nel suo quadrato.',
   moves:['f5e5'],alts:['f5e6'],san:'…Re5 oppure …Re6',
@@ -189,7 +189,7 @@ const gamePositions = [
 training.push(...gamePositions);
 const threatPositions = [
  {id:'threat-backrank',cat:'defense',theme:'backrank',title:'La torre sulla seconda',
-  fen:'6k1/5ppp/8/8/R7/8/3r1PPP/6K1 b',previous:['d2e2','…Te2'],
+  fen:'6k1/5pp1/7p/8/R7/8/3r1PPP/6K1 b',previous:['d2e2','…Te2'],
   threat:{choices:['Vincere il pedone f2 con …Txf2.', 'Dare matto sulla prima traversa.', 'Cambiare le torri sulla colonna e.'],answer:1,
     idea:'…Te1 sarebbe matto. I tuoi pedoni f2, g2 e h2 tolgono al re le case di fuga.'},
   ask:'Apri una casa di fuga al re con una spinta di pedone di una casa.',
@@ -202,10 +202,10 @@ const threatPositions = [
   threat:{choices:['Fare una forchetta a donna e alfiere.', 'Inchiodare l’alfiere c2 lungo la colonna c.', 'Attaccare soltanto il pedone c4.'],answer:0,
     idea:'Il cavallo attacca la donna e2 e l’alfiere c2. Spostando la donna, puoi anche difendere l’alfiere.'},
   ask:'Sposta la donna in una casa sicura da cui protegga c2.',
-  moves:['e2d3'],alts:['e2d2','e2d1'],san:'Dd3, Dd2 oppure Dd1',
-  hints:['La donna deve tenersi fuori dalle case attaccate dal cavallo.','Da d3, d2 o d1 la donna può riprendere in c2.'],
-  lesson:'Con Dd3, Dd2 o Dd1 salvi la donna e proteggi c2. Se il cavallo cattura l’alfiere, la donna può riprendere.',
-  misses:{e2e3:[['d4c2'],'Dopo De3 il Nero può giocare …Cxc2. Da c2 il cavallo attacca di nuovo la donna in e3.']}},
+  moves:['e2d3'],alts:['e2d1'],san:'Dd3 oppure Dd1',
+  hints:['La donna deve tenersi fuori dalle case attaccate dal cavallo.','Da d3 o d1 la donna può riprendere in c2.'],
+  lesson:'Con Dd3 o Dd1 salvi la donna e proteggi c2. Se il cavallo cattura l’alfiere, la donna può riprendere. Dd2 invece cade in …Cf3+ gxf3 …Dg5+.',
+  misses:{e2d2:[['d4f3','g2f3','d8g5','g1h1','g5d2'],'Dopo Dd2 il Nero gioca …Cf3+ gxf3 …Dg5+ e vince la donna. Controlla anche gli scacchi del cavallo.'],e2e3:[['d4c2'],'Dopo De3 il Nero può giocare …Cxc2. Da c2 il cavallo attacca di nuovo la donna in e3.']}},
  {id:'threat-develop',cat:'opening',theme:'center',title:'Un tempo per svilupparsi',
   fen:'rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b',previous:['g8f6','…Cf6'],
   threat:{choices:['Vincere subito materiale con …Ce4.', 'Catturare il cavallo c3 al prossimo tratto.', 'Sviluppare un pezzo e controllare e4.'],answer:2,
@@ -1087,7 +1087,7 @@ async function offlineDownload() {
     return;
   }
   try {
-    const response=await fetch('Scacco-Sprint-Offline.html');
+    const response=await fetch('./index.html',{cache:'no-store'});
     if(!response.ok)throw Error('download');
     fileDownload('Scacco-Sprint-Offline.html',new Blob([await response.text()],{type:'text/html'}));
     notify('Apri il file scaricato nel browser. Per trasferire i progressi, usa il backup JSON.');
