@@ -93,7 +93,7 @@ dialog{border:1px solid #d8e5d9;border-radius:15px;padding:0;max-height:88vh;wid
   <div class="workspace">
     <header class="topbar">
       <div class="top-location"><button class="icon-btn mobile-toggle" data-action="menu" aria-label="Apri menu" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button><span class="top-app">Spazio studio</span><span class="crumb-sep" data-icon="chevron"></span><span id="breadcrumb">Panoramica</span></div>
-      <div class="top-actions"><button class="demo-label" data-action="demo" title="Gestisci i dati dimostrativi"><span data-icon="flask"></span><span id="demo-text">Dati dimostrativi</span></button><button class="icon-btn export" data-action="export" title="Esporta il backup" aria-label="Esporta il backup" data-icon="download"></button></div>
+      <div class="top-actions"><button class="icon-btn" data-action="cloud-account"><span id="account-label">Accedi</span></button><button class="demo-label" data-action="demo" title="Gestisci i dati dimostrativi"><span data-icon="flask"></span><span id="demo-text">Dati dimostrativi</span></button><button class="icon-btn export" data-action="export" title="Esporta il backup" aria-label="Esporta il backup" data-icon="download"></button></div>
     </header>
     <main id="main" tabindex="-1"></main>
   </div>
@@ -420,8 +420,78 @@ function boot() {
   }
 }
 let state = boot();
+
+const cloudURL='https://nurhezzarhfmhzysyehj.supabase.co';
+const cloudKey='sb_publishable_sHRnuiGLPIaS-vfeyM1NNg_JvSlwF2a';
+let cloud=null, account=null, syncing=false, syncTimer=null, cloudStatus='Ospite', switching=false, dirty=false;
+function localAccountKey(){return account?storeKey+':'+account.id:storeKey;}
+function readAccount(id){try{return {...fresh(),...JSON.parse(localStorage.getItem(storeKey+':'+id)||'{}')}}catch{return fresh()}}
+function localWrite(){try{localStorage.setItem(localAccountKey(),JSON.stringify(state));}catch{memoryOnly=true;}}
+function accountLabel(){const el=$('#account-label');if(el)el.textContent=account?'Account':'Accedi';}
+function mergeCloud(a,b){
+ const out={...fresh(),...b,...a};
+ for(const k of ['attempts','notes','versions','trapAttempts']){
+  const map=new Map();for(const x of [...(Array.isArray(b[k])?b[k]:[]),...(Array.isArray(a[k])?a[k]:[])]){if(!x||!x.id)continue;const old=map.get(x.id);if(!old||Number(x.at||0)>=Number(old.at||0))map.set(x.id,x);}out[k]=[...map.values()];
+ }
+ out.paths={};for(const k of Object.keys({...b.paths,...a.paths}))out.paths[k]=Math.max(Number(a.paths?.[k])||0,Number(b.paths?.[k])||0);
+ return out;
+}
+function scheduleCloud(){if(!account||!cloud)return;dirty=true;clearTimeout(syncTimer);syncTimer=setTimeout(syncCloud,650);}
+async function syncCloud(){
+ if(!account||!cloud||syncing||switching)return;
+ const uid=account.id;syncing=true;dirty=false;cloudStatus='Sincronizzazione…';
+ try{
+  for(let i=0;i<5;i++){
+   const {data:row,error}=await cloud.from('progressi').select('dati,aggiornato_il').eq('user_id',uid).maybeSingle();
+   if(error)throw error;if(account?.id!==uid)return;
+   state=mergeCloud(state,row?.dati||{});localWrite();
+   const stamp=new Date().toISOString();
+   const payload={user_id:uid,dati:state,aggiornato_il:stamp};
+   const result=row?await cloud.from('progressi').update(payload).eq('user_id',uid).eq('aggiornato_il',row.aggiornato_il).select('user_id'):await cloud.from('progressi').insert(payload).select('user_id');
+   if(account?.id!==uid)return;
+   if(result.error){if(result.error.code==='23505')continue;throw result.error;}
+   if(result.data?.length){cloudStatus='Sincronizzato';if(!session&& !dialog.open)render();return;}
+  }throw Error('Conflitto di sincronizzazione');
+ }catch(e){if(account?.id===uid){cloudStatus='Non sincronizzato: dati salvati sul dispositivo';dirty=true;}}
+ finally{syncing=false;if(dirty&&account?.id===uid&&cloudStatus==='Sincronizzato')scheduleCloud();}
+}
+async function setAccount(user){
+ if((account?.id||null)===(user?.id||null))return;
+ switching=true;clearTimeout(syncTimer);
+ if(session)leaveExercise();localWrite();
+ account=user||null;state=account?readAccount(account.id):boot();
+ trapPly=0;trapSelected=trapWrong=null;trapSolved=false;trapFeedback='';
+ cloudStatus=account?'Da sincronizzare':'Ospite';switching=false;accountLabel();render();
+ if(account)await syncCloud();
+}
+function accountDialog(){
+ if(!cloud){modal('Account personale','<p>Connessione al servizio account non disponibile. Puoi continuare come ospite e riprovare online.</p>');return;}
+ if(account){modal('Account personale','<p>'+esc(account.email||'Utente')+'</p><p>'+esc(cloudStatus)+'</p><div class="actions">'+act('Sincronizza','cloud-sync','primary')+act('Importa progressi ospite','cloud-guest')+act('Esci','cloud-logout')+'</div>');return;}
+ modal('Account personale','<p>Accedi per ritrovare i tuoi progressi su tutti i dispositivi. Oppure continua come ospite.</p><form class="stack"><label class="field">Email<input type="email" name="email" autocomplete="email" required></label><label class="field">Password<input type="password" name="password" autocomplete="current-password" minlength="6" required></label><p id="cloud-message" role="status"></p><div class="actions"><button class="btn primary" type="submit" name="mode" value="login">Accedi</button>'+act('Registrati','cloud-signup')+'</div></form>',async(form,data)=>authSubmit(form,false));
+}
+async function authSubmit(form,signup){
+ if(!form||!form.reportValidity())return;
+ const data=new FormData(form),msg=$('#cloud-message');const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+ try{
+ const email=String(data.get('email')).trim(),password=String(data.get('password'));
+ const res=signup?await cloud.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await cloud.auth.signInWithPassword({email,password});
+ if(res.error)throw res.error;
+ if(res.data.session){await setAccount(res.data.user);dialog.close();notify('Accesso effettuato.');}
+ else msg.textContent='Controlla la tua email per confermare la registrazione, poi accedi.';
+ }catch(e){msg.textContent=e.message||'Accesso non riuscito.';}finally{buttons.forEach(b=>b.disabled=false);}
+}
+async function initCloud(){
+ try{const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');cloud=sdk.createClient(cloudURL,cloudKey);
+ const {data}=await cloud.auth.getSession();if(data.session)await setAccount(data.session.user);
+ cloud.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT')setAccount(null);else if(session?.user)setAccount(session.user);},0)});
+ }catch(e){cloudStatus='Servizio account non disponibile';}
+}
+window.addEventListener('online',()=>{if(account)syncCloud();else if(!cloud)initCloud();});
+window.addEventListener('focus',()=>{if(account)syncCloud();});
+function recordTrap(outcome){state.trapAttempts=state.trapAttempts||[];state.trapAttempts.push({id:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),trap:trapIndex,outcome,at:Date.now()});save();}
+
 function save() {
-  try { localStorage.setItem(storeKey,JSON.stringify(state)); }
+  try { localStorage.setItem(localAccountKey(),JSON.stringify(state)); scheduleCloud(); }
   catch { memoryOnly = true; notify('Il browser blocca il salvataggio locale. Esporta un backup prima di chiudere.'); }
 }
 
@@ -528,7 +598,7 @@ function trapPage(){
  const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=Math.min(g.critical,moves.length-1);let board;
  const at=trapPly===critical&&!trapSolved;
  try{const pos=trapPosition(moves,trapPly);board=boardMarkup({...pos,selected:trapSelected,wrong:trapWrong},{play:at}).replace(/data-action="square"/g,'data-action="trap-square"').replace(/data-square=/g,'data-trap-square=');if(at)board=board.replace(/tabindex="-1"/g,'tabindex="0"');}catch(e){board='<p>'+esc(e.message)+'</p>';}
- return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2><p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m).join(' '))+'</p>'+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(moves[critical])+'</p><details><summary>PGN originale e varianti</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
+ return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / 16</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2><p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m).join(' '))+'</p>'+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(moves[critical])+'</p><details><summary>PGN originale e varianti</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
 }
 
 function metric(label,glyph,tone,value,suffix,sub,bar) {
@@ -1052,14 +1122,19 @@ const actions = {
   menu:()=>{const open=$('#sidebar').classList.toggle('open');$('[data-action="menu"]').setAttribute('aria-expanded',open);if(open)$('#sidebar a')?.focus();}
 };
 Object.assign(actions,{
+ 'cloud-account':accountDialog,
+ 'cloud-signup':()=>authSubmit($('form',dialog),true),
+ 'cloud-sync':async()=>{await syncCloud();accountDialog();},
+ 'cloud-guest':()=>{if(!account)return;if(!confirm('Importare i progressi ospite in questo account? Fallo solo se sono tuoi.'))return;state=mergeCloud(state,boot());save();accountDialog();},
+ 'cloud-logout':async()=>{if(syncing){notify('Sincronizzazione in corso. Riprova tra poco.');return;}if(dirty)await syncCloud();const {error}=await cloud.auth.signOut({scope:'local'});if(error){notify(error.message);return;}await setAccount(null);dialog.close();},
  'detail-prev':()=>{onePreview.plies=Math.max(0,onePreview.plies-1);render();},
  'replay-prev':()=>{const e=session.exercise;replay(Math.max(0,(e.replay<0?e.item.moves.length:e.replay)-1));},
  'replay-next':()=>{const e=session.exercise;replay(Math.min(e.item.moves.length,(e.replay<0?e.item.moves.length:e.replay)+1));},
  'trap-prev':()=>{trapSelected=trapWrong=null;trapPly=Math.max(0,trapPly-1);render();},
  'trap-next':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex],n=trapMoves(g.raw).length;if(!trapSolved&&trapPly>=g.critical)return;trapPly=Math.min(n,trapPly+1);render();},
  'trap-challenge':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex];trapPly=Math.min(g.critical,trapMoves(g.raw).length-1);trapSolved=false;trapFeedback='';render();},
- 'trap-reveal':()=>{trapSelected=trapWrong=null;trapSolved=true;render();},
- 'trap-square':b=>{const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=g.critical;if(trapSolved||trapPly!==critical)return;const pos=trapPosition(moves,critical),i=Number(b.dataset.trapSquare),piece=pos.cells[i];trapWrong=null;if(piece&&color(piece)===pos.turn){trapSelected=trapSelected===i?null:i;trapFeedback='';render();return;}if(trapSelected===null){trapFeedback='Seleziona prima un pezzo.';render();return;}const expected=trapPosition(moves,critical+1).last;const from=trapSelected;trapSelected=null;if(from===expected[0]&&i===expected[1]){trapSolved=true;trapPly++;trapFeedback='Mossa corretta!';}else{trapWrong=i;trapFeedback=playable(pos.cells,pos.turn,from,i)?'Non è la mossa della raccolta. Riprova.':'Mossa non legale. Riprova.';}render();}
+ 'trap-reveal':()=>{trapSelected=trapWrong=null;if(!trapSolved)recordTrap('revealed');trapSolved=true;render();},
+ 'trap-square':b=>{const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=g.critical;if(trapSolved||trapPly!==critical)return;const pos=trapPosition(moves,critical),i=Number(b.dataset.trapSquare),piece=pos.cells[i];trapWrong=null;if(piece&&color(piece)===pos.turn){trapSelected=trapSelected===i?null:i;trapFeedback='';render();return;}if(trapSelected===null){trapFeedback='Seleziona prima un pezzo.';render();return;}const expected=trapPosition(moves,critical+1).last;const from=trapSelected;trapSelected=null;if(from===expected[0]&&i===expected[1]){trapSolved=true;trapPly++;recordTrap('solved');trapFeedback='Mossa corretta!';}else{trapWrong=i;trapFeedback=playable(pos.cells,pos.turn,from,i)?'Non è la mossa della raccolta. Riprova.':'Mossa non legale. Riprova.';}render();}
 });
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
 document.addEventListener('click',event=>{
@@ -1120,6 +1195,7 @@ setInterval(()=>{
 if(navigator.serviceWorker&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(location.protocol==='file:')$('[data-action="offline"]').hidden=true;
 render();
+initCloud();
 </script>
 </body>
 </html>
