@@ -39,6 +39,7 @@ dialog{border:1px solid #d4d6e9;border-radius:15px;padding:0;max-height:88vh;wid
 
 
 
+
 /* restyle arcade */
 :root{--bg:#eef0fb;--paper:#fff;--ink:#17153b;--muted:#5a5c7e;--line:#dadcf1;--court:#2a2ad4;--court-deep:#1b1a92;--flash:#ffc83d;--flash-deep:#c98d00;--hit:#ff5a4e;--go:#0fa979;--radius:14px;font-family:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 h1,h2,h3,strong{font-weight:780}
@@ -192,6 +193,16 @@ dialog::backdrop{background:#17153b99}
 .engine-lines li{background:#f3f3ff;border-radius:8px;padding:7px 10px;line-height:1.45}
 .engine-score{display:inline-block;min-width:52px;font-stretch:115%;font-style:italic;font-weight:850;color:var(--court);font-variant-numeric:tabular-nums}
 .engine-lines li:first-child{background:#e6e7ff}
+
+/* repertoire */
+.rep-intro{margin-top:14px}
+.rep-intro h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.rep-moves{font-size:.92rem;font-weight:650;color:var(--court);font-stretch:100%}
+.rep-intro ul{margin:6px 0 0;padding-left:20px;display:grid;gap:4px;max-width:75ch}
+.rep-answers{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.rep-answers .btn small{font-weight:600;opacity:.75;margin-left:4px}
+.rep-note{font-size:1rem;line-height:1.5;min-height:3.2em}
+.notation .mv.noted:not(.on){text-decoration:underline dotted var(--court) 2px;text-underline-offset:4px}
 </style>
 
 
@@ -545,6 +556,7 @@ function initialFor(puzzle) {
 'use strict';
 
 const icons = {
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   knight:'<path d="M5 19h14v2H5zM6 17c1-3 5-4 6-7l-3 1-2 2-3-2 1-3 4-3 1-3 3 2c5 0 7 6 5 13z"/><path d="M10 7h.1"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.1"/><rect x="14" y="3" width="7" height="7" rx="1.1"/><rect x="3" y="14" width="7" height="7" rx="1.1"/><rect x="14" y="14" width="7" height="7" rx="1.1"/>',
   route:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18h8a3 3 0 0 0 0-6h-9a3 3 0 0 1 0-6h8"/>',
@@ -580,7 +592,7 @@ const modes = {
   review:{name:'Ripasso',icon:'repeat',tone:'amber',short:'Riprendi gli errori',description:'Rivedi le posizioni in scadenza, in ordine di priorità.'},
   single:{name:'Posizione singola',icon:'board'}
 };
-const pages = {trappole:['Le trappole di Filippo','knight'],panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
+const pages = {trappole:['Le trappole di Filippo','knight'],repertorio:['Repertorio','book'],panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
 const outcomes = {clean:'Senza aiuti',assisted:'Con aiuti o errori',revealed:'Soluzione vista',timeout:'Tempo scaduto',interrupted:'Interrotto dopo un errore'};
 const knowledge = {'Confermato':'good','Ipotesi':'hyp','Proposta':'info'};
 const demoNotes = [
@@ -788,7 +800,7 @@ function boardCard(item, source, play=false) {
   return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+(route()[0]==='posizioni'&&onePreview?.show?moveArrows('detail-prev','detail-next',onePreview.plies,item.moves.length):route()[0]==='allenamento'&&source.done?moveArrows('replay-prev','replay-next',source.replay<0?item.moves.length:source.replay,item.moves.length):'')+start+'</section>';
 }
 function nav(active) {
-  const groups=[['Allenati',['panoramica','allenamento','ripasso','posizioni','trappole','statistiche']],['Strumenti',['laboratorio','versioni']]];
+  const groups=[['Allenati',['panoramica','allenamento','ripasso','posizioni','trappole','repertorio','statistiche']],['Strumenti',['laboratorio','versioni']]];
   const count=reviewQueue(true).length;
   $('#nav').innerHTML=groups.map(([label,keys])=>'<nav class="nav-group" aria-label="'+label+'"><p>'+label+'</p>'+keys.map(key=>'<a class="nav-link" href="#'+key+'" '+(active===key?'aria-current="page"':'')+'>'+icon(pages[key][1])+pages[key][0]+(key==='ripasso'&&count?'<span class="nav-count">'+count+'</span>':'')+'</a>').join('')+'</nav>').join('');
   $('#breadcrumb').textContent=pages[active]?.[0] || 'Panoramica';
@@ -805,7 +817,7 @@ function goto(hash) {
 function render() {
   const [page,detail]=route();
   nav(page);
-  const views={trappole:trapPage,panoramica:dashboard,allenamento:workout,posizioni:detail&&byId(detail)?positionPage:catalogPage,ripasso:reviewPage,statistiche:statsPage,laboratorio:labPage,versioni:versionsPage};
+  const views={trappole:trapPage,repertorio:repPage,panoramica:dashboard,allenamento:workout,posizioni:detail&&byId(detail)?positionPage:catalogPage,ripasso:reviewPage,statistiche:statsPage,laboratorio:labPage,versioni:versionsPage};
   main.innerHTML=views[page](detail);
   if(sf&&sfState.running&&!$('#engine-out[data-fen="'+CSS.escape(sfState.fen)+'"]'))engineStop();
 }
@@ -833,10 +845,10 @@ function trapLineFrom(nodes,id){
  return ids;
 }
 function trapCurrent(){const nodes=trapTree(filippoTraps[trapIndex].raw);const ids=trapLine||trapLineFrom(nodes,0);return {nodes,ids,moves:ids.map(i=>nodes[i].san)};}
-function trapNotation(nodes,current){
+function trapNotation(nodes,current,action='trap-node',notes=true){
  const seq=(id,num)=>{let out='';for(let n=id,first=true;n!==undefined;n=nodes[n].children[0],first=false){
   const x=nodes[n],white=x.ply%2===1,label=(white?(x.ply+1)/2+'.':num||first?x.ply/2+'…':'')+itSan(x.san)+(x.nag||'');
-  out+='<button type="button" class="mv'+(n===current?' on':'')+'" data-action="trap-node" data-node="'+n+'"'+(n===current?' aria-current="true"':'')+'>'+esc(label)+'</button>'+(x.comment?'<span class="mv-note">'+esc(x.comment)+'</span>':'');
+  out+='<button type="button" class="mv'+(n===current?' on':'')+(x.comment&&!notes?' noted':'')+'" data-action="'+action+'" data-node="'+n+'"'+(n===current?' aria-current="true"':'')+'>'+esc(label)+'</button>'+(x.comment&&notes?'<span class="mv-note">'+esc(x.comment)+'</span>':'');
   num=false;
   const parent=nodes[x.parent];
   if(parent.children[0]===n&&parent.children.length>1){out+=parent.children.slice(1).map(alt=>'<span class="var">('+seq(alt,true)+')</span>').join('');num=true;}
@@ -856,6 +868,24 @@ function trapPosition(moves,ply){
  else {let m=san.match(/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([QRBN]))?$/);if(!m)throw Error(san);let [,kind,f,rank,capture,dest,prom]=m,to=indexOf(dest),piece=(kind||'P');if(side==='b')piece=piece.toLowerCase();let from=cells.findIndex((v,j)=>v===piece&&(!f||files[fileOf(j)]===f)&&(!rank||8-rowOf(j)===Number(rank))&&playable(cells,side,j,to));if(from<0&&piece.toLowerCase()==='p'&&capture&&!cells[to]){from=cells.findIndex((v,j)=>v===piece&&files[fileOf(j)]===f&&Math.abs(fileOf(j)-fileOf(to))===1&&rowOf(to)-rowOf(j)===(side==='w'?-1:1));if(from>=0)cells[rowOf(from)*8+fileOf(to)]=null;}if(from<0)throw Error('Mossa non riconosciuta: '+san);last=apply(cells,square(from)+dest+(prom?prom.toLowerCase():''));}
  pos.turn=other(side);
  }return {...pos,last,flipped:filippoTraps[trapIndex].critical%2===1};
+}
+const repertoires=[{"id": "richter-veresov", "title": "Richter-Veresov", "side": "Bianco", "against": "1.d4 Cf6 2.Cc3 d5 3.Ag5", "when": "Con 1.d4, quando il Nero risponde Cf6 e d5 (in qualunque ordine: anche 1.d4 d5 2.Cc3 Cf6 3.Ag5 porta qui). Contro 2…g6 o 2…e6 il Nero evita l'attacco: lì sviluppa i pezzi con calma e arrocca.", "plans": ["L'alfiere in g5 inchioda il cavallo f6: se il Nero non lo difende, Axf6 gli rovina i pedoni.", "Sviluppo semplice: Cf3, e3, Ad3 e arrocco.", "Contro …e6 si spinge e4 e si arriva a una Francese con più spazio.", "Il cavallo in e5, sostenuto da f4, è una base per attaccare l'arrocco nero."], "pgn": "1. d4 Nf6 2. Nc3 {Il cavallo va in c3, davanti al pedone c: una scelta insolita che porta subito il Nero fuori dalla teoria che conosce.} 2... d5 3. Bg5 {L'attacco Richter-Veresov. L'alfiere inchioda il cavallo f6 e minaccia Axf6, che rovinerebbe la struttura dei pedoni neri. Si arriva qui anche con 1.d4 d5 2.Cc3 Cf6 3.Ag5.} 3... Nbd7 {La risposta più naturale: il cavallo difende f6, così Axf6 non rovina più i pedoni.} (3... g6 {Il Nero vuole mettere l'alfiere in g7 e arroccare in fretta.} 4. e3 {Niente fretta di cambiare in f6: il Bianco si sviluppa come nella linea principale.} 4... Bg7 5. Nf3 O-O 6. Be2 c6 7. O-O {Tutto sviluppato e re al sicuro. Piano: Ce5 sostenuto da f4, oppure h3 e Dd2 prima di spingere e4.}) (3... Bf5 {L'alfiere esce prima di essere chiuso dal pedone e6.} 4. Bxf6 {Il Bianco cede l'alfiere per rovinare la struttura: dopo exf6 il Nero avrà pedoni doppiati in f.} 4... exf6 5. e3 c6 6. Bd3 {Offre il cambio degli alfieri: senza il suo alfiere migliore il Nero avrà meno risorse.} 6... Bxd3 7. Qxd3 Bd6 8. Nge2 O-O 9. O-O {Tutto sviluppato e re al sicuro. Piano: Cg3 e poi e4 per aprire il centro, dove i pedoni doppiati del Nero difendono male.}) (3... e6 4. e4 {Il Bianco prende il centro con due pedoni: si arriva a una Francese classica.} 4... Be7 (4... dxe4 5. Nxe4 Be7 6. Bxf6 Bxf6 7. Nf3 {Il Bianco ha più spazio e uno sviluppo semplice: Ad3, De2, arrocco.}) 5. e5 {Il pedone caccia il cavallo e chiude il centro.} 5... Nfd7 6. Bxe7 Qxe7 7. f4 {La catena di pedoni d4-e5-f4 toglie spazio al Nero. Attenzione: il Nero attaccherà la base della catena con ...c5 e ...f6.} 7... O-O 8. Nf3 c5 9. Qd2 Nc6 10. O-O-O {Arrocco lungo: donna e torri sostengono d4, e il Bianco potrà avanzare con i pedoni sull'ala di re.}) (3... c5 {Contrattacco immediato al centro.} 4. e3 {Risposta calma: il pedone e3 sostiene d4, e se il Nero cambia in d4 si riprende con il pedone.} 4... cxd4 5. exd4 Nc6 6. Nf3 Bg4 7. h3 {Si chiede all'alfiere di decidere.} 7... Bxf3 8. Qxf3 {Il Bianco ha la coppia degli alfieri e la donna attiva in f3.} 8... e6 9. Bb5 {L'alfiere inchioda il cavallo c6. Piano: arrocco, poi Axf6 al momento giusto e pressione sul pedone d5.}) 4. Nf3 {Sviluppo semplice: un pezzo alla volta, verso il centro.} 4... g6 (4... h6 {Il Nero chiede all'alfiere di decidere.} 5. Bh4 {L'alfiere resta sulla diagonale e mantiene l'inchiodatura.} 5... g5 {Spinta ambiziosa ma indebolisce l'arrocco nero.} 6. Bg3 Ne4 7. Nxe4 dxe4 8. Nd2 {Il pedone e4 è isolato in mezzo al campo e il Bianco lo attaccherà con e3, Dg4 o Cc4. Lezione: le spinte ...h6 e ...g5 lasciano buchi intorno al re.}) 5. e3 {Protegge d4 e apre la strada all'alfiere f1.} 5... Bg7 6. Bd3 O-O 7. O-O c5 8. Ne5 {Il cavallo si piazza in e5, un avamposto da cui guarda f7 e d7. Spesso il Bianco lo sostiene con f4: è la struttura del Muro di pietra, con un attacco sull'ala di re.}"}];
+let repIndex=0,repLine=null,repPly=0;
+function repCurrent(){const r=repertoires[repIndex],nodes=trapTree(r.pgn),ids=repLine||trapLineFrom(nodes,0);return {r,nodes,ids,moves:ids.map(i=>nodes[i].san)};}
+function repMoveLabel(x){return (x.ply%2===1?(x.ply+1)/2+'.':x.ply/2+'…')+itSan(x.san);}
+function repPage(){
+ const {r,nodes,ids,moves}=repCurrent(),cur=repPly?ids[repPly-1]:0,node=nodes[cur];
+ let fork=0;while(nodes[fork].children.length===1)fork=nodes[fork].children[0];
+ let board,pos=null;try{pos={...trapPosition(moves,repPly),flipped:false};board=boardMarkup(pos,{play:false});}catch(e){board='<p>'+esc(e.message)+'</p>';}
+ const answers='<div class="rep-answers">'+nodes[fork].children.map((c,i)=>'<button type="button" class="btn '+(ids.includes(c)?'primary':'outline')+'" data-action="rep-node" data-node="'+c+'" aria-pressed="'+ids.includes(c)+'">'+esc(repMoveLabel(nodes[c]))+(i===0?' <small>principale</small>':'')+'</button>').join('')+'</div>';
+ const note=repPly===0?'Premi ▶ per seguire la linea mossa per mossa, oppure tocca una mossa nell’elenco.':node.comment||'Mossa naturale: continua con ▶.';
+ return '<div class="page-head"><div><h1>Repertorio d’apertura</h1><p>Un repertorio è l’insieme delle aperture che giochi sempre. Studiane una alla volta: prima la linea principale, poi una risposta del Nero per volta. Quando una linea ti viene naturale, passa alla successiva.</p></div></div>'+
+  (repertoires.length<2?'':'<div class="tablist" aria-label="Apertura">'+repertoires.map((x,i)=>act(x.title,'rep-pick','outline','data-rep="'+i+'" aria-pressed="'+(i===repIndex)+'"')).join('')+'</div>')+
+  '<section class="card panel rep-intro"><h2>'+esc(r.title)+' <span class="rep-moves">'+esc(r.against)+'</span></h2><p>'+esc(r.when)+'</p><h3>Il piano in breve</h3><ul>'+r.plans.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>'+
+  '<div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('rep-prev','rep-next',repPly,moves.length)+'</section>'+
+  '<section class="card panel"><h2>Le risposte del Nero</h2><p class="muted small">Dopo '+esc(moves.slice(0,nodes[fork].ply).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'.':'')+itSan(m)).join(' '))+'</p>'+answers+
+  '<div class="info-box rep-note">'+(repPly?'<b>'+esc(repMoveLabel(node))+'</b> ':'')+esc(note)+'</div>'+
+  '<h3 class="notation-title">Tutta la linea</h3>'+trapNotation(nodes,cur,'rep-node',false)+(pos?analysisBox(pos.cells,pos.turn):'')+'</section></div>';
 }
 function trapPage(){
  const g=filippoTraps[trapIndex],main=trapMoves(g.raw),cur=trapCurrent(),moves=cur.moves,critical=Math.min(g.critical,main.length-1);let board,shown=null;
@@ -1395,6 +1425,10 @@ Object.assign(actions,{
  'replay-prev':()=>{const e=session.exercise;replay(Math.max(0,(e.replay<0?e.item.moves.length:e.replay)-1));},
  'replay-next':()=>{const e=session.exercise;replay(Math.min(e.item.moves.length,(e.replay<0?e.item.moves.length:e.replay)+1));},
  engine:b=>engineStart(b.dataset.fen),
+ 'rep-pick':b=>{repIndex=Number(b.dataset.rep);repLine=null;repPly=0;render();},
+ 'rep-node':b=>{const nodes=trapTree(repertoires[repIndex].pgn),id=Number(b.dataset.node);repLine=trapLineFrom(nodes,id);repPly=nodes[id].ply;render();$('.notation .mv.on')?.focus({preventScroll:true});},
+ 'rep-prev':()=>{if(repPly>0){repPly--;render();$('[data-action="rep-prev"]:not([disabled])')?.focus({preventScroll:true});}},
+ 'rep-next':()=>{if(repPly<repCurrent().moves.length){repPly++;render();$('[data-action="rep-next"]:not([disabled])')?.focus({preventScroll:true});}},
  'trap-node':b=>{const nodes=trapTree(filippoTraps[trapIndex].raw),id=Number(b.dataset.node);trapLine=trapLineFrom(nodes,id);trapPly=nodes[id].ply;trapSelected=trapWrong=null;render();$('.mv.on')?.focus({preventScroll:true});},
  'trap-prev':()=>{trapSelected=trapWrong=null;trapPly=Math.max(0,trapPly-1);render();},
  'trap-next':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex],n=trapCurrent().moves.length;if(!trapSolved&&trapPly>=g.critical)return;trapPly=Math.min(n,trapPly+1);render();},
