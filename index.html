@@ -29,7 +29,7 @@ dialog{border:1px solid #d8e5d9;border-radius:15px;padding:0;max-height:88vh;wid
 @media(prefers-reduced-motion:no-preference){.btn,.nav-link,.mode-card{transition:background .16s,border-color .16s,box-shadow .16s}}
 
 .dashboard-levels{margin-top:15px}.dashboard-levels .bar-row{max-width:680px}
-.move-arrows{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}.move-arrows .btn{min-width:60px;min-height:44px;font-size:1.15rem}.move-arrows span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}</style>
+.move-arrows{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}.move-arrows .btn{min-width:60px;min-height:44px;font-size:1.15rem}.move-arrows span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}#account-label{max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} </style>
 
 
 <link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon.svg"></head>
@@ -427,7 +427,8 @@ let cloud=null, account=null, syncing=false, syncTimer=null, cloudStatus='Ospite
 function localAccountKey(){return account?storeKey+':'+account.id:storeKey;}
 function readAccount(id){try{return {...fresh(),...JSON.parse(localStorage.getItem(storeKey+':'+id)||'{}')}}catch{return fresh()}}
 function localWrite(){try{localStorage.setItem(localAccountKey(),JSON.stringify(state));}catch{memoryOnly=true;}}
-function accountLabel(){const el=$('#account-label');if(el)el.textContent=account?'Account':'Accedi';}
+function accountName(){return String(account?.user_metadata?.display_name||'').trim().slice(0,32);}
+function accountLabel(){const el=$('#account-label');if(el){el.textContent=account?(accountName()||'Account'):'Accedi';el.title=account?'Profilo personale':'Accedi o registrati';}}
 function mergeCloud(a,b){
  const out={...fresh(),...b,...a};
  for(const k of ['attempts','notes','versions','trapAttempts']){
@@ -456,7 +457,7 @@ async function syncCloud(){
  finally{syncing=false;if(dirty&&account?.id===uid&&cloudStatus==='Sincronizzato')scheduleCloud();}
 }
 async function setAccount(user){
- if((account?.id||null)===(user?.id||null))return;
+ if((account?.id||null)===(user?.id||null)){if(user){account=user;accountLabel();}return;}
  switching=true;clearTimeout(syncTimer);
  if(session)leaveExercise();localWrite();
  account=user||null;state=account?readAccount(account.id):boot();
@@ -466,15 +467,22 @@ async function setAccount(user){
 }
 function accountDialog(){
  if(!cloud){modal('Account personale','<p>Connessione al servizio account non disponibile. Puoi continuare come ospite e riprovare online.</p>');return;}
- if(account){modal('Account personale','<p>'+esc(account.email||'Utente')+'</p><p>'+esc(cloudStatus)+'</p><div class="actions">'+act('Sincronizza','cloud-sync','primary')+act('Importa progressi ospite','cloud-guest')+act('Esci','cloud-logout')+'</div>');return;}
- modal('Account personale','<p>Accedi per ritrovare i tuoi progressi su tutti i dispositivi. Oppure continua come ospite.</p><form class="stack"><label class="field">Email<input type="email" name="email" autocomplete="email" required></label><label class="field">Password<input type="password" name="password" autocomplete="current-password" minlength="6" required></label><p id="cloud-message" role="status"></p><div class="actions"><button class="btn primary" type="submit" name="mode" value="login">Accedi</button>'+act('Registrati','cloud-signup')+'</div></form>',async(form,data)=>authSubmit(form,false));
+ if(account){modal('Account personale','<p>'+esc(account.email||'Utente')+'</p><p>'+esc(cloudStatus)+'</p><form class="stack"><label class="field">Nome visualizzato<input name="display_name" autocomplete="nickname" maxlength="32" required value="'+esc(accountName())+'" placeholder="Es. Filippo"></label><p id="profile-message" role="status"></p><button class="btn primary" type="submit">Salva nome</button></form><div class="actions">'+act('Sincronizza','cloud-sync','outline')+act('Importa progressi ospite','cloud-guest')+act('Esci','cloud-logout')+'</div>',saveProfileName);return;}
+ modal('Account personale','<p>Accedi per ritrovare i tuoi progressi su tutti i dispositivi. Oppure continua come ospite.</p><form class="stack"><label class="field">Nome (per la registrazione)<input name="display_name" autocomplete="nickname" maxlength="32" placeholder="Es. Filippo"></label><label class="field">Email<input type="email" name="email" autocomplete="email" required></label><label class="field">Password<input type="password" name="password" autocomplete="current-password" minlength="6" required></label><p id="cloud-message" role="status"></p><div class="actions"><button class="btn primary" type="submit" name="mode" value="login">Accedi</button>'+act('Registrati','cloud-signup')+'</div></form>',async(form,data)=>authSubmit(form,false));
+}
+async function saveProfileName(form,data){
+ const name=String(data.get('display_name')||'').trim().slice(0,32),msg=$('#profile-message'),btn=form.querySelector('button[type="submit"]');
+ if(!name){msg.textContent='Inserisci un nome.';return;}if(!account||!cloud)return;
+ const uid=account.id;btn.disabled=true;
+ try{const {data:result,error}=await cloud.auth.updateUser({data:{display_name:name}});if(error)throw error;if(account?.id!==uid)return;account=result.user;accountLabel();msg.textContent='Nome salvato.';notify('Profilo aggiornato.');}catch(e){msg.textContent=e.message||'Impossibile salvare il nome.';}finally{btn.disabled=false;}
 }
 async function authSubmit(form,signup){
  if(!form||!form.reportValidity())return;
  const data=new FormData(form),msg=$('#cloud-message');const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
  try{
  const email=String(data.get('email')).trim(),password=String(data.get('password'));
- const res=signup?await cloud.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await cloud.auth.signInWithPassword({email,password});
+ const displayName=String(data.get('display_name')||'').trim().slice(0,32);if(signup&&!displayName){msg.textContent='Inserisci il nome da visualizzare.';return;}
+ const res=signup?await cloud.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:location.origin+location.pathname}}):await cloud.auth.signInWithPassword({email,password});
  if(res.error)throw res.error;
  if(res.data.session){await setAccount(res.data.user);dialog.close();notify('Accesso effettuato.');}
  else msg.textContent='Controlla la tua email per confermare la registrazione, poi accedi.';
