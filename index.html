@@ -1492,7 +1492,7 @@ setInterval(()=>{
   timer.classList.toggle('urgent',seconds<=8);
   if(!seconds)finish('timeout');
 },200);
-if(navigator.serviceWorker&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(navigator.serviceWorker&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 if(location.protocol==='file:')$('[data-action="offline"]').hidden=true;
 render();
 initCloud();
