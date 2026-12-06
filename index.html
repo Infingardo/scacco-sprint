@@ -29,7 +29,7 @@ dialog{border:1px solid #d8e5d9;border-radius:15px;padding:0;max-height:88vh;wid
 @media(prefers-reduced-motion:no-preference){.btn,.nav-link,.mode-card{transition:background .16s,border-color .16s,box-shadow .16s}}
 
 .dashboard-levels{margin-top:15px}.dashboard-levels .bar-row{max-width:680px}
-</style>
+.move-arrows{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}.move-arrows .btn{min-width:60px;min-height:44px;font-size:1.15rem}.move-arrows span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}</style>
 
 
 <link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon.svg"></head>
@@ -480,10 +480,11 @@ function boardMarkup(source, options={}) {
   const accessible = options.decorative?'aria-hidden="true"':single?'role="group" aria-label="Scacchiera interattiva, muove il '+nameOf(turn)+'"':'role="img" aria-label="'+esc('Scacchiera, '+diagram+'. Muove il '+nameOf(turn)+'.')+'"';
   return '<div class="chessboard" '+accessible+'>'+nodes.join('')+'</div>';
 }
+function moveArrows(prev,next,ply,total,limit=total){return '<div class="move-arrows" aria-label="Navigazione mosse">'+act('◀',prev,'outline','aria-label="Mossa precedente" title="Mossa precedente" '+(ply<=0?'disabled':''))+'<span aria-live="polite">'+ply+' / '+total+'</span>'+act('▶',next,'outline','aria-label="Mossa successiva" title="Mossa successiva" '+(ply>=limit?'disabled':''))+'</div>';}
 function boardCard(item, source, play=false) {
   const turn=source.turn;
   const start=item.previous?'<p class="footnote">Ultima mossa · '+esc(item.previous[1])+'</p>':'';
-  return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+start+'</section>';
+  return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+(route()[0]==='posizioni'&&onePreview?.show?moveArrows('detail-prev','detail-next',onePreview.plies,item.moves.length):route()[0]==='allenamento'&&source.done?moveArrows('replay-prev','replay-next',source.replay<0?item.moves.length:source.replay,item.moves.length):'')+start+'</section>';
 }
 function nav(active) {
   const groups=[['STUDIO',['panoramica','allenamento','posizioni','trappole','ripasso','statistiche']],['SVILUPPO',['laboratorio','versioni']]];
@@ -527,7 +528,7 @@ function trapPage(){
  const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=Math.min(g.critical,moves.length-1);let board;
  try{board=boardMarkup(trapPosition(moves,trapPly));}catch(e){board='<p>'+esc(e.message)+'</p>';}
  const at=trapPly===critical&&!trapSolved;
- return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+'<p class="footnote">Semimossa '+trapPly+' / '+moves.length+'</p><div class="actions">'+act('Indietro','trap-prev')+act('Avanti','trap-next')+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2><p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m).join(' '))+'</p>'+(at?'<h3>Come ne approfitti?</h3><label class="field">La tua mossa (notazione italiana o inglese)<input id="trap-answer" autocomplete="off" placeholder="Es. Cd6 oppure Nd6"></label><div class="actions">'+act('Verifica','trap-check','primary')+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(moves[critical])+'</p><details><summary>PGN originale e varianti</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
+ return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2><p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m).join(' '))+'</p>'+(at?'<h3>Come ne approfitti?</h3><label class="field">La tua mossa (notazione italiana o inglese)<input id="trap-answer" autocomplete="off" placeholder="Es. Cd6 oppure Nd6"></label><div class="actions">'+act('Verifica','trap-check','primary')+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(moves[critical])+'</p><details><summary>PGN originale e varianti</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
 }
 
 function metric(label,glyph,tone,value,suffix,sub,bar) {
@@ -1036,7 +1037,7 @@ const actions = {
   flip:()=>{if(route()[0]==='allenamento'&&session?.exercise)session.exercise.flipped=!session.exercise.flipped;else if(onePreview)onePreview.flipped=!onePreview.flipped;render();$('[data-action="flip"]')?.focus({preventScroll:true});},
   'detail-solution':()=>{onePreview.show=!onePreview.show;if(!onePreview.show)onePreview.plies=0;render();$('[data-action="detail-solution"]')?.focus();},
   'detail-hint':()=>{onePreview.hints=!onePreview.hints;render();$('[data-action="detail-hint"]')?.focus();},
-  'detail-next':()=>{const p=byId(onePreview.id);onePreview.plies=(onePreview.plies+1)%(p.moves.length+1);render();$('[data-action="detail-next"]')?.focus();},
+  'detail-next':()=>{const p=byId(onePreview.id);onePreview.plies=Math.min(p.moves.length,onePreview.plies+1);render();$('[data-action="detail-next"]')?.focus();},
   'filters-clear':()=>{catalog={mode:'',level:'',outcome:'',date:''};render();$('[data-action="filters-clear"]')?.focus();},
   'lab-tab':b=>{labTab=b.dataset.status;render();$('[data-status="'+labTab+'"]')?.focus();},
   'new-note':b=>noteForm(b.dataset.position),
@@ -1051,6 +1052,9 @@ const actions = {
   menu:()=>{const open=$('#sidebar').classList.toggle('open');$('[data-action="menu"]').setAttribute('aria-expanded',open);if(open)$('#sidebar a')?.focus();}
 };
 Object.assign(actions,{
+ 'detail-prev':()=>{onePreview.plies=Math.max(0,onePreview.plies-1);render();},
+ 'replay-prev':()=>{const e=session.exercise;replay(Math.max(0,(e.replay<0?e.item.moves.length:e.replay)-1));},
+ 'replay-next':()=>{const e=session.exercise;replay(Math.min(e.item.moves.length,(e.replay<0?e.item.moves.length:e.replay)+1));},
  'trap-prev':()=>{trapPly=Math.max(0,trapPly-1);render();},
  'trap-next':()=>{const g=filippoTraps[trapIndex],n=trapMoves(g.raw).length;if(!trapSolved&&trapPly>=g.critical)return;trapPly=Math.min(n,trapPly+1);render();},
  'trap-challenge':()=>{const g=filippoTraps[trapIndex];trapPly=Math.min(g.critical,trapMoves(g.raw).length-1);trapSolved=false;trapFeedback='';render();},
