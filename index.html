@@ -37,6 +37,7 @@ dialog{border:1px solid #d4d6e9;border-radius:15px;padding:0;max-height:88vh;wid
 
 
 
+
 /* restyle arcade */
 :root{--bg:#eef0fb;--paper:#fff;--ink:#17153b;--muted:#5a5c7e;--line:#dadcf1;--court:#2a2ad4;--court-deep:#1b1a92;--flash:#ffc83d;--flash-deep:#c98d00;--hit:#ff5a4e;--go:#0fa979;--radius:14px;font-family:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 h1,h2,h3,strong{font-weight:780}
@@ -169,6 +170,19 @@ dialog::backdrop{background:#17153b99}
 .task-choices .choice{margin:0;background:#ffffff14;border:2px solid #ffffff59;color:#fff;box-shadow:none;min-height:46px;white-space:normal}
 .task-choices .choice:hover{background:#ffffff26;border-color:var(--flash)}
 .task-bar+.detail-grid .board-head>span:first-child{visibility:hidden}
+
+/* trap notation */
+.notation-title{margin-top:16px;font-size:1rem}
+.muted.small{font-size:.82rem;margin-top:2px}
+.notation{margin-top:8px;line-height:2.1;font-size:.92rem}
+.notation .mv{border:0;background:none;padding:2px 5px;border-radius:6px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.notation .mv:hover{background:#e6e7ff}
+.notation .mv.on{background:var(--court);color:#fff}
+.notation .var{color:var(--muted);font-size:.86rem}
+.notation .var .mv{font-weight:520;color:#47496e}
+.notation .var .mv.on{color:#fff}
+.notation .var .var{font-size:1em}
+.mv-note{font-style:italic;color:var(--muted);margin:0 4px;font-size:.84rem}
 </style>
 
 
@@ -601,7 +615,7 @@ async function setAccount(user){
  switching=true;clearTimeout(syncTimer);
  if(session)leaveExercise();localWrite();
  account=user||null;state=account?readAccount(account.id):boot();
- trapPly=0;trapSelected=trapWrong=null;trapSolved=false;trapFeedback='';
+ trapPly=0;trapSelected=trapWrong=null;trapSolved=false;trapFeedback='';trapLine=null;
  cloudStatus=account?'Da sincronizzare':'Ospite';switching=false;accountLabel();render();
  if(account)await syncCloud();
 }
@@ -727,7 +741,38 @@ function render() {
 }
 
 const filippoTraps=[{"title":"Caro-Kann","white":"Filippo","raw":"[Event \"Caro-Kann\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"B17\"]\n\n1.d4 d5 2.Nc3 c6 3.e4 dxe4 4.Nxe4 Nd7 5.Qe2 Ngf6 6.Nd6# *\n\n","critical":10},{"title":"Trompovsky","white":"NN","raw":"[Event \"Trompovsky\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"Filippo\"]\n[Result \"*\"]\n[ECO \"D00\"]\n\n1.d4 d5 2.Bg5 c6 3.e3 Qb6 4.Qc1 h6 5.Bh4 c5 6.dxc5 Qb4+ $19 *\n\n","critical":11},{"title":"Chigorin","white":"NN","raw":"[Event \"Chigorin\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"Filippo\"]\n[Result \"0-1\"]\n[ECO \"D07\"]\n\n1.d4 d5 2.c4 Nc6 3.Nf3 Bg4 4.e3 e5 5.dxe5 dxc4 6.Qxd8+ Rxd8 7.Bxc4 Nxe5 $4\n8.Nxe5 Rd1# 0-1\n\n","critical":15},{"title":"Chigorin 2","white":"NN","raw":"[Event \"Chigorin 2\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"Filippo\"]\n[Result \"*\"]\n[ECO \"D07\"]\n\n1.d4 d5 2.c4 Nc6 3.cxd5 Qxd5 4.Nf3 e5 5.Nc3 Bb4 6.e3 Bg4 7.Bd2 Bxc3 8.Bxc3 e4\n9.h3 $4 ( 9.Qb3 Qxb3 10.axb3 exf3 11.d5 Nce7 12.Bxg7 Ng6 13.h3 Bd7 14.gxf3\nKe7 15.h4 Nf6 $10 ) 9...exf3 10.hxg4 fxg2 $19 *\n\n","critical":17},{"title":"Veresov","white":"Filippo","raw":"[Event \"Veresov\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"D01\"]\n\n1.d4 d5 2.Nc3 Nf6 3.Bg5 Bf5 4.f3 e6 $4 5.e4 dxe4 6.fxe4 Bg6 7.e5 $18 *\n\n","critical":8},{"title":"Veresov 2","white":"Filippo","raw":"[Event \"Veresov 2\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"A45\"]\n\n1.d4 Nf6 2.Nc3 e6 3.e4 Bb4 4.e5 Nd5 5.Qg4 Nxc3 $4 6.Qxg7 $18 Rf8 7.a3 Ba5\n8.b4 Bb6 9.Bg5 f6 10.Bxf6 Rxf6 11.exf6 Bxd4 12.Qg8# *\n\n","critical":10},{"title":"Aleckine 2.Cc3","white":"Filippo","raw":"[Event \"Aleckine 2.Cc3\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"B02\"]\n\n1.e4 Nf6 2.Nc3 d5 3.e5 Ne4 4.Nce2 d4 5.c3 dxc3 6.Qa4+ Nd7 7.Qxe4 $4 Nc5 $18\n8.Qe3 Nd3+ 9.Kd1 cxb2 10.Rb1 bxc1=Q+ 11.Nxc1 Nxc1 12.Rxc1 Bd7 *\n\n","critical":13},{"title":"Aleckine \"Caccia\"","white":"NN","raw":"[Event \"Aleckine \\\"Caccia\\\"\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"Filippo\"]\n[Result \"*\"]\n[ECO \"B02\"]\n\n1.e4 Nf6 2.e5 Nd5 3.c4 Nb6 4.c5 Nd5 5.Bc4 e6 6.Nc3 Nf4 7.Qg4 $2 Qh4 $1 $17\n*\n\n","critical":13},{"title":"Aleckine 4P","white":"NN","raw":"[Event \"Aleckine 4P\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"Filippo\"]\n[Result \"*\"]\n[ECO \"B03\"]\n\n1.e4 Nf6 ( 1...e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Qh4 5.Nc3 ( 5.Nb5 Qxe4+ 6.Be2\nQb4+ ( 6...Bb4+ 7.N1c3 Bxc3+ 8.bxc3 ) ) 5...Bb4 6.Nb5 ( 6.Be2 Bxc3+ 7.bxc3\nQxe4 8.Nb5 Qe5 ( 8...Kd8 ) 9.f4 ) 6...Ba5 ( 6...Qxe4+ 7.Be2 ) ) 2.e5 Nd5 3.d4\nd6 4.c4 Nb6 5.f4 dxe5 6.fxe5 c5 7.d5 e6 8.d6 Qh4+ 9.Kd2 ( 9.g3 Qe4+ 10.Qe2\nQxh1 11.Nf3 Nc6 12.Nbd2 Nd7 13.Kf2 Ndxe5 14.Nxe5 Qxh2+ 15.Bg2 Nd4 16.Qd1 Bxd6\n17.Nf1 Qxg2+ 18.Kxg2 Bxe5 $19 ) 9...Qd4+ 10.Ke1 Qxe5+ 11.Kf2 Qxd6 $19 *\n\n","critical":15},{"title":"Reti","white":"NN","raw":"[Event \"Reti\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"F\"]\n[Result \"*\"]\n[ECO \"A09\"]\n\n1.Nf3 d5 2.c4 d4 3.e3 dxe3 4.fxe3 Nc6 5.d4 e5 6.d5 e4 7.dxc6 ( 7.Nfd2 Qh4+ ( \n7...Ne5 8.Nxe4 Qh4+ 9.Nf2 Bc5 10.Nc3 Nf6 11.g3 Qh6 12.e4 Qg6 $10 ) )\n7...Qxd1+ 8.Kxd1 exf3 9.gxf3 b6 ( 9...Ne7 10.cxb7 Bxb7 11.e4 O-O-O+ $14 )\n10.Nc3 ( 10.Bd2 Be6 11.b4 Ne7 12.b5 a6 13.Nc3 g6 14.a4 Bg7 15.Rc1 axb5\n16.axb5 f5 17.Be2 O-O 18.Ke1 Rfd8 $10 ) *\n\n","critical":13},{"title":"Aleckine 2.d3","white":"NN","raw":"[Event \"Aleckine 2.d3\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"NN\"]\n[Black \"Filippo\"]\n[Result \"*\"]\n[ECO \"B02\"]\n\n1.e4 Nf6 2.d3 e5 3.f4 Nc6 4.Nf3 d5 5.exd5 ( 5.fxe5 $2 dxe4 6.exf6 exf3 7.Qxf3\nNd4 $1 8.Qd1 Bc5 9.c3 O-O 10.cxd4 Qxd4 11.Kd2 Bg4 12.Be2 Qe3+ 13.Kc2 Qxe2+\n14.Qxe2 Bxe2 15.Nc3 Rfe8 16.d4 Bb6 ( 16...Bxd4 $2 17.Nxe2 Rxe2+ 18.Kd3 $16 )\n17.fxg7 Kxg7 $15 ) 5...Nxd5 6.fxe5 Bg4 7.Be2 Bc5 8.c3 Bxf3 9.Bxf3 Nxe5 10.d4\nNxf3+ 11.Qxf3 Qe7+ 12.Kd1 O-O-O $10 { se... } 13.dxc5 $4 Ne3+ $1 $17 *\n\n","critical":25},{"title":"Pirc","white":"Filippo","raw":"[Event \"Pirc\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"A45\"]\n\n1.d4 Nf6 2.Nc3 ( 2.c4 g6 3.Nc3 d5 4.cxd5 Nxd5 5.e4 Nxc3 6.bxc3 Bg7 7.Bc4 c5\n8.Ne2 Nc6 9.Be3 cxd4 10.cxd4 Qa5+ 11.Bd2 Qa3 12.Rb1 O-O 13.d5 Ne5 14.Bb4 Qf3\n) 2...g6 3.e4 Bg7 ( 3...d6 4.Bg5 Bg7 5.e5 dxe5 6.dxe5 Qxd1+ 7.Rxd1 Ng4 $4\n8.h3 Nxe5 9.Nd5 $18 O-O 10.Nxc7 Bf5 11.Nxa8 Nbc6 12.Nc7 Bxc2 13.Rd2 Be4 14.f4\nh6 15.fxe5 hxg5 16.e6 Be5 17.exf7+ Rxf7 18.Bc4 Bg3+ 19.Kd1 Bxc7 20.Nf3 Bxf3+\n21.gxf3 Ne5 22.Bxf7+ Kxf7 23.Ke2 Bd6 { Filippo - NN } ) 4.Bg5 d6 5.e5 dxe5\n6.dxe5 Qxd1+ ( 6...Nfd7 7.e6 fxe6 8.h4 h6 ( 8...Nc6 9.h5 Bxc3+ 10.bxc3 Nde5\n11.Qxd8+ Nxd8 ( 11...Kxd8 ) 12.Bf4 Nef7 13.Be5 ( 13.hxg6 hxg6 14.Rxh8+ Nxh8\n15.O-O-O Bd7 16.Nf3 Nhf7 17.Bd3 g5 18.Nxg5 $10 ) ) ) 7.Rxd1 Ng4 $4 ( \n7...Nfd7 8.Nd5 Bxe5 9.Nf3 Bd6 $2 ( 9...e6 $10 ) 10.Bxe7 Bxe7 11.Nxc7+ Kd8\n12.Nxa8 b6 ( 12...Bf6 13.Nd4 Re8+ 14.Be2 Bxd4 15.Rxd4 b6 16.Kd2 Bb7 17.Bf3\nNc6 18.Rd6 Re6 19.Rxe6 fxe6 20.b4 $18 ) 13.Ne5 Bb4+ 14.c3 Re8 15.f4 Bxc3+\n16.bxc3 f6 17.Bb5 fxe5 18.O-O e4 19.f5 gxf5 20.Rxf5 e3 21.Rf7 e2 22.Re1 Bb7\n23.Rxe2 Bxa8 24.Rxe8+ Kxe8 25.Rxh7 $16 ) 8.h3 Nxe5 9.Nd5 $18 *\n\n","critical":14},{"title":"Scandinava","white":"Filippo","raw":"[Event \"Scandinava\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"B01\"]\n\n1.e4 d5 2.exd5 Qxd5 ( 2...Nf6 3.Bb5+ Bd7 4.Bc4 b5 5.Bb3 a5 6.a4 bxa4 7.Rxa4\n$1 Bxa4 8.Bxa4+ Nbd7 9.Nf3 g6 10.Ne5 Bg7 11.Nc6 Qc8 12.c4 e6 13.Qe2 $18 )\n3.Nc3 Qa5 4.b4 Qxb4 5.Nb5 Qa5 6.Bc4 c6 7.Bxf7+ Kxf7 8.Qh5+ g6 9.Nd6+ $18 *\n\n","critical":12},{"title":"Scandinava 2","white":"Filippo","raw":"[Event \"Scandinava 2\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"A06\"]\n\n1.e4 d5 2.Nf3 dxe4 3.Ng5 Nf6 4.d3 exd3 5.Bxd3 h6 6.Nxf7 $18 *\n\n","critical":10},{"title":"Caro Kann","white":"Filippo","raw":"[Event \"Caro Kann\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"B10\"]\n\n1.e4 c6 2.Nf3 d5 3.d3 dxe4 4.Ng5 exd3 5.Bxd3 e6 6.Nxh7 Be7 7.Qh5 $18 g6\n8.Bxg6 fxg6 9.Qxg6+ Kd7 10.Bf4 *\n\n","critical":12},{"title":"Francese","white":"Filippo","raw":"[Event \"Francese\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"Filippo\"]\n[Black \"NN\"]\n[Result \"*\"]\n[ECO \"C00\"]\n\n1.e4 e6 2.Nf3 d5 3.d3 dxe4 4.Ng5 exd3 5.Bxd3 h6 ( 5...Nf6 6.Qe2 h6 ( 6...Be7\n7.O-O O-O 8.Nc3 $14 ) 7.Ne4 ) 6.Qh5 ( 6.Nxf7 Kxf7 7.Bg6+ Ke7 ) 6...Qf6 $4 ( \n6...Qe7 $1 7.Nxf7 Nf6 8.Nd6+ Kd8 ( 8...Kd7 9.Nxc8 Qb4+ 10.c3 Nxh5 11.cxb4\nBxb4+ 12.Bd2 Bxd2+ 13.Nxd2 Rxc8 $10 ) 9.Nxc8 Qb4+ 10.c3 Nxh5 11.cxb4 Kxc8 ( \n11...Bxb4+ 12.Nc3 Kxc8 ) ) ( 6...g6 7.Nxf7 ) 7.Nxf7 $18 Rh7 8.Ne5+ *\n","critical":12}];
-let trapIndex=0,trapPly=0,trapSolved=false,trapFeedback='',trapSelected=null,trapWrong=null;
+let trapIndex=0,trapPly=0,trapSolved=false,trapFeedback='',trapSelected=null,trapWrong=null,trapLine=null;
+const nagText={'$1':'!','$2':'?','$3':'!!','$4':'??','$5':'!?','$6':'?!','$10':' =','$13':' ∞','$14':' ⩲','$15':' ⩱','$16':' ±','$17':' ∓','$18':' +−','$19':' −+'};
+const itSan=san=>san.replace(/[KQRBN]/g,m=>({K:'R',Q:'D',R:'T',B:'A',N:'C'})[m]);
+function trapTree(raw){
+ const nodes=[{children:[],ply:0,parent:null}],stack=[];let last=0,cur=0;
+ const tokens=raw.replace(/^\[.*\]$/gm,'').match(/\{[^}]*\}|\(|\)|\$\d+|\d+\.(?:\.\.)?|[^\s(){}]+/g)||[];
+ for(const t of tokens){
+  if(t==='('){stack.push([cur,last]);cur=nodes[last].parent;continue;}
+  if(t===')'){[cur,last]=stack.pop();continue;}
+  if(t[0]==='{'){const c=t.slice(1,-1).trim();if(c&&last)nodes[last].comment=c;continue;}
+  if(t[0]==='$'){if(last)nodes[last].nag=(nodes[last].nag||'')+(nagText[t]||'');continue;}
+  if(/^\d+\.(\.\.)?$/.test(t)||/^(\*|1-0|0-1|1\/2-1\/2)$/.test(t))continue;
+  const id=nodes.length;nodes.push({san:t,parent:cur,ply:nodes[cur].ply+1,children:[]});nodes[cur].children.push(id);last=cur=id;
+ }
+ return nodes;
+}
+function trapLineFrom(nodes,id){
+ const ids=[];for(let n=id;n;n=nodes[n].parent)ids.unshift(n);
+ for(let n=nodes[id].children[0];n!==undefined;n=nodes[n].children[0])ids.push(n);
+ return ids;
+}
+function trapCurrent(){const nodes=trapTree(filippoTraps[trapIndex].raw);const ids=trapLine||trapLineFrom(nodes,0);return {nodes,ids,moves:ids.map(i=>nodes[i].san)};}
+function trapNotation(nodes,current){
+ const seq=(id,num)=>{let out='';for(let n=id,first=true;n!==undefined;n=nodes[n].children[0],first=false){
+  const x=nodes[n],white=x.ply%2===1,label=(white?(x.ply+1)/2+'.':num||first?x.ply/2+'…':'')+itSan(x.san)+(x.nag||'');
+  out+='<button type="button" class="mv'+(n===current?' on':'')+'" data-action="trap-node" data-node="'+n+'"'+(n===current?' aria-current="true"':'')+'>'+esc(label)+'</button>'+(x.comment?'<span class="mv-note">'+esc(x.comment)+'</span>':'');
+  num=false;
+  const parent=nodes[x.parent];
+  if(parent.children[0]===n&&parent.children.length>1){out+=parent.children.slice(1).map(alt=>'<span class="var">('+seq(alt,true)+')</span>').join('');num=true;}
+ }return out;};
+ return '<div class="notation">'+seq(nodes[0].children[0],false)+'</div>';
+}
 function trapMoves(raw){
  let s=raw.replace(/^\[.*\]$/gm,'').replace(/\{[^}]*\}/g,'').replace(/;[^\n]*/g,'');let depth=0,out='';
  for(const c of s){if(c==='(')depth++;else if(c===')')depth--;else if(!depth)out+=c;}
@@ -743,10 +788,10 @@ function trapPosition(moves,ply){
  }return {...pos,last,flipped:filippoTraps[trapIndex].critical%2===1};
 }
 function trapPage(){
- const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=Math.min(g.critical,moves.length-1);let board;
+ const g=filippoTraps[trapIndex],main=trapMoves(g.raw),cur=trapCurrent(),moves=cur.moves,critical=Math.min(g.critical,main.length-1);let board;
  const at=trapPly===critical&&!trapSolved;
  try{const pos=trapPosition(moves,trapPly);board=boardMarkup({...pos,selected:trapSelected,wrong:trapWrong},{play:at}).replace(/data-action="square"/g,'data-action="trap-square"').replace(/data-square=/g,'data-trap-square=');if(at)board=board.replace(/tabindex="-1"/g,'tabindex="0"');}catch(e){board='<p>'+esc(e.message)+'</p>';}
- return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / 16</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2><p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m).join(' '))+'</p>'+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(moves[critical])+'</p><details><summary>PGN originale e varianti</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
+ return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / 16</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2>'+(trapSolved?'':'<p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+itSan(m)).join(' '))+'</p>')+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(itSan(main[critical]))+'</p><h3 class="notation-title">Partita e varianti</h3><p class="muted small">Tocca una mossa per vedere la posizione. Le varianti sono fra parentesi.</p>'+trapNotation(cur.nodes,cur.ids[trapPly-1])+'<details><summary>PGN originale</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
 }
 
 function metric(label,glyph,tone,value,suffix,sub,bar) {
@@ -1279,9 +1324,10 @@ Object.assign(actions,{
  'detail-prev':()=>{onePreview.plies=Math.max(0,onePreview.plies-1);render();},
  'replay-prev':()=>{const e=session.exercise;replay(Math.max(0,(e.replay<0?e.item.moves.length:e.replay)-1));},
  'replay-next':()=>{const e=session.exercise;replay(Math.min(e.item.moves.length,(e.replay<0?e.item.moves.length:e.replay)+1));},
+ 'trap-node':b=>{const nodes=trapTree(filippoTraps[trapIndex].raw),id=Number(b.dataset.node);trapLine=trapLineFrom(nodes,id);trapPly=nodes[id].ply;trapSelected=trapWrong=null;render();$('.mv.on')?.focus({preventScroll:true});},
  'trap-prev':()=>{trapSelected=trapWrong=null;trapPly=Math.max(0,trapPly-1);render();},
- 'trap-next':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex],n=trapMoves(g.raw).length;if(!trapSolved&&trapPly>=g.critical)return;trapPly=Math.min(n,trapPly+1);render();},
- 'trap-challenge':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex];trapPly=Math.min(g.critical,trapMoves(g.raw).length-1);trapSolved=false;trapFeedback='';render();},
+ 'trap-next':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex],n=trapCurrent().moves.length;if(!trapSolved&&trapPly>=g.critical)return;trapPly=Math.min(n,trapPly+1);render();},
+ 'trap-challenge':()=>{trapSelected=trapWrong=null;trapLine=null;const g=filippoTraps[trapIndex];trapPly=Math.min(g.critical,trapMoves(g.raw).length-1);trapSolved=false;trapFeedback='';render();},
  'trap-reveal':()=>{trapSelected=trapWrong=null;if(!trapSolved)recordTrap('revealed');trapSolved=true;render();},
  'trap-square':b=>{const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=g.critical;if(trapSolved||trapPly!==critical)return;const pos=trapPosition(moves,critical),i=Number(b.dataset.trapSquare),piece=pos.cells[i];trapWrong=null;if(piece&&color(piece)===pos.turn){trapSelected=trapSelected===i?null:i;trapFeedback='';render();return;}if(trapSelected===null){trapFeedback='Seleziona prima un pezzo.';render();return;}const expected=trapPosition(moves,critical+1).last;const from=trapSelected;trapSelected=null;if(from===expected[0]&&i===expected[1]){trapSolved=true;trapPly++;recordTrap('solved');trapFeedback='Mossa corretta!';}else{trapWrong=i;trapFeedback=playable(pos.cells,pos.turn,from,i)?'Non è la mossa della raccolta. Riprova.':'Mossa non legale. Riprova.';}render();}
 });
@@ -1297,7 +1343,7 @@ document.addEventListener('click',event=>{
   }
 });
 document.addEventListener('change',event=>{
- if(event.target.id==='trap-select'){trapSelected=trapWrong=null;trapIndex=Number(event.target.value);trapPly=0;trapSolved=false;trapFeedback='';render();return;}
+ if(event.target.id==='trap-select'){trapSelected=trapWrong=null;trapIndex=Number(event.target.value);trapPly=0;trapLine=null;trapSolved=false;trapFeedback='';render();return;}
   const el=event.target;
   if(el.id==='import'){importBackup(el.files[0]);el.value='';return;}
   if(el.closest('#filters'))catalog[el.name]=el.value;
