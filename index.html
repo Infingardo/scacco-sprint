@@ -40,6 +40,7 @@ dialog{border:1px solid #d4d6e9;border-radius:15px;padding:0;max-height:88vh;wid
 
 
 
+
 /* restyle arcade */
 :root{--bg:#eef0fb;--paper:#fff;--ink:#17153b;--muted:#5a5c7e;--line:#dadcf1;--court:#2a2ad4;--court-deep:#1b1a92;--flash:#ffc83d;--flash-deep:#c98d00;--hit:#ff5a4e;--go:#0fa979;--radius:14px;font-family:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 h1,h2,h3,strong{font-weight:780}
@@ -203,6 +204,28 @@ dialog::backdrop{background:#17153b99}
 .rep-answers .btn small{font-weight:600;opacity:.75;margin-left:4px}
 .rep-note{font-size:1rem;line-height:1.5;min-height:3.2em}
 .notation .mv.noted:not(.on){text-decoration:underline dotted var(--court) 2px;text-underline-offset:4px}
+
+/* guided lesson */
+body.lesson-open{overflow:hidden}
+.lesson-overlay{position:fixed;inset:0;z-index:60;background:#17153bcc;display:grid;place-items:center;overflow:auto;padding:16px}
+.lesson-card{width:min(520px,100%);background:var(--paper);border-radius:20px;padding:16px 18px 18px;box-shadow:0 8px 0 var(--court-deep);display:flex;flex-direction:column;gap:10px}
+.lesson-top{display:flex;align-items:center;justify-content:center;position:relative}
+.lesson-top h2{font-stretch:112%;font-weight:850;font-size:1.25rem}
+.lesson-x{position:absolute;right:-6px;top:-4px;font-size:1.2rem;color:var(--ink)}
+.lesson-progress{height:10px;border-radius:99px;background:#e3e5f8;overflow:hidden}
+.lesson-progress>span{display:block;height:100%;background:var(--flash);border-radius:99px;transition:width .3s}
+.lesson-eval{font-size:.95rem;color:var(--muted)}
+.lesson-eval b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lesson-board .chessboard{position:relative}
+.lesson-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lesson-text{min-height:7.5em;font-size:1.02rem;line-height:1.5;text-align:center;padding:4px 4px 0}
+.lesson-text p+p{margin-top:6px}
+.lesson-big{font-size:1.15rem;font-weight:800;font-stretch:108%}
+.lesson-ok{color:var(--go);font-weight:850}
+.lesson-foot{display:flex;gap:10px}
+.lesson-foot .lesson-next{flex:1;min-height:50px;font-size:1.05rem}
+.lesson-foot .lesson-back{min-width:54px}
+@media(max-width:560px){.lesson-overlay{padding:0;place-items:stretch}.lesson-card{border-radius:0;min-height:100%;box-shadow:none;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.lesson-foot{margin-top:auto}}
 </style>
 
 
@@ -832,7 +855,7 @@ function trapTree(raw){
  for(const t of tokens){
   if(t==='('){stack.push([cur,last]);cur=nodes[last].parent;continue;}
   if(t===')'){[cur,last]=stack.pop();continue;}
-  if(t[0]==='{'){const c=t.slice(1,-1).trim();if(c&&last)nodes[last].comment=c;continue;}
+  if(t[0]==='{'){const raw=t.slice(1,-1),arrows=[...raw.matchAll(/\[%cal ([^\]]+)\]/g)].flatMap(m=>m[1].split(',').map(a=>({color:a[0],from:indexOf(a.slice(1,3)),to:indexOf(a.slice(3,5))}))),c=raw.replace(/\[%[^\]]*\]/g,'').trim();if(last){if(c)nodes[last].comment=c;if(arrows.length)nodes[last].arrows=arrows;}continue;}
   if(t[0]==='$'){if(last)nodes[last].nag=(nodes[last].nag||'')+(nagText[t]||'');continue;}
   if(/^\d+\.(\.\.)?$/.test(t)||/^(\*|1-0|0-1|1\/2-1\/2)$/.test(t))continue;
   const id=nodes.length;nodes.push({san:t,parent:cur,ply:nodes[cur].ply+1,children:[]});nodes[cur].children.push(id);last=cur=id;
@@ -869,7 +892,72 @@ function trapPosition(moves,ply){
  pos.turn=other(side);
  }return {...pos,last,flipped:filippoTraps[trapIndex].critical%2===1};
 }
-const repertoires=[{"id": "richter-veresov", "title": "Richter-Veresov", "side": "Bianco", "against": "1.d4 Cf6 2.Cc3 d5 3.Ag5", "when": "Con 1.d4, quando il Nero risponde Cf6 e d5 (in qualunque ordine: anche 1.d4 d5 2.Cc3 Cf6 3.Ag5 porta qui). Contro 2…g6 o 2…e6 il Nero evita l'attacco: lì sviluppa i pezzi con calma e arrocca.", "plans": ["L'alfiere in g5 inchioda il cavallo f6: se il Nero non lo difende, Axf6 gli rovina i pedoni.", "Sviluppo semplice: Cf3, e3, Ad3 e arrocco.", "Contro …e6 si spinge e4 e si arriva a una Francese con più spazio.", "Il cavallo in e5, sostenuto da f4, è una base per attaccare l'arrocco nero."], "pgn": "1. d4 Nf6 2. Nc3 {Il cavallo va in c3, davanti al pedone c: una scelta insolita che porta subito il Nero fuori dalla teoria che conosce.} 2... d5 3. Bg5 {L'attacco Richter-Veresov. L'alfiere inchioda il cavallo f6 e minaccia Axf6, che rovinerebbe la struttura dei pedoni neri. Si arriva qui anche con 1.d4 d5 2.Cc3 Cf6 3.Ag5.} 3... Nbd7 {La risposta più naturale: il cavallo difende f6, così Axf6 non rovina più i pedoni.} (3... g6 {Il Nero vuole mettere l'alfiere in g7 e arroccare in fretta.} 4. e3 {Niente fretta di cambiare in f6: il Bianco si sviluppa come nella linea principale.} 4... Bg7 5. Nf3 O-O 6. Be2 c6 7. O-O {Tutto sviluppato e re al sicuro. Piano: Ce5 sostenuto da f4, oppure h3 e Dd2 prima di spingere e4.}) (3... Bf5 {L'alfiere esce prima di essere chiuso dal pedone e6.} 4. Bxf6 {Il Bianco cede l'alfiere per rovinare la struttura: dopo exf6 il Nero avrà pedoni doppiati in f.} 4... exf6 5. e3 c6 6. Bd3 {Offre il cambio degli alfieri: senza il suo alfiere migliore il Nero avrà meno risorse.} 6... Bxd3 7. Qxd3 Bd6 8. Nge2 O-O 9. O-O {Tutto sviluppato e re al sicuro. Piano: Cg3 e poi e4 per aprire il centro, dove i pedoni doppiati del Nero difendono male.}) (3... e6 4. e4 {Il Bianco prende il centro con due pedoni: si arriva a una Francese classica.} 4... Be7 (4... dxe4 5. Nxe4 Be7 6. Bxf6 Bxf6 7. Nf3 {Il Bianco ha più spazio e uno sviluppo semplice: Ad3, De2, arrocco.}) 5. e5 {Il pedone caccia il cavallo e chiude il centro.} 5... Nfd7 6. Bxe7 Qxe7 7. f4 {La catena di pedoni d4-e5-f4 toglie spazio al Nero. Attenzione: il Nero attaccherà la base della catena con ...c5 e ...f6.} 7... O-O 8. Nf3 c5 9. Qd2 Nc6 10. O-O-O {Arrocco lungo: donna e torri sostengono d4, e il Bianco potrà avanzare con i pedoni sull'ala di re.}) (3... c5 {Contrattacco immediato al centro.} 4. e3 {Risposta calma: il pedone e3 sostiene d4, e se il Nero cambia in d4 si riprende con il pedone.} 4... cxd4 5. exd4 Nc6 6. Nf3 Bg4 7. h3 {Si chiede all'alfiere di decidere.} 7... Bxf3 8. Qxf3 {Il Bianco ha la coppia degli alfieri e la donna attiva in f3.} 8... e6 9. Bb5 {L'alfiere inchioda il cavallo c6. Piano: arrocco, poi Axf6 al momento giusto e pressione sul pedone d5.}) 4. Nf3 {Sviluppo semplice: un pezzo alla volta, verso il centro.} 4... g6 (4... h6 {Il Nero chiede all'alfiere di decidere.} 5. Bh4 {L'alfiere resta sulla diagonale e mantiene l'inchiodatura.} 5... g5 {Spinta ambiziosa ma indebolisce l'arrocco nero.} 6. Bg3 Ne4 7. Nxe4 dxe4 8. Nd2 {Il pedone e4 è isolato in mezzo al campo e il Bianco lo attaccherà con e3, Dg4 o Cc4. Lezione: le spinte ...h6 e ...g5 lasciano buchi intorno al re.}) 5. e3 {Protegge d4 e apre la strada all'alfiere f1.} 5... Bg7 6. Bd3 O-O 7. O-O c5 8. Ne5 {Il cavallo si piazza in e5, un avamposto da cui guarda f7 e d7. Spesso il Bianco lo sostiene con f4: è la struttura del Muro di pietra, con un attacco sull'ala di re.}"}, {"id": "rapport-jobava", "title": "Rapport-Jobava", "side": "Bianco", "against": "1.d4 Cf6 2.Cc3 d5 3.Af4", "when": "Con 1.d4, quando il Nero risponde Cf6 e d5 (in qualunque ordine). Parte come la Richter-Veresov: con 3.Ag5 giochi la Veresov, con 3.Af4 il Rapport-Jobava. È un'apertura più aggressiva, con piani d'attacco semplici.", "plans": ["Il cavallo c3 può saltare in b5 per attaccare c7: il Nero deve sempre tenerne conto.", "Dopo e3 l'alfiere f4 resta fuori dalla catena di pedoni, attivo.", "Contro …Af5 si offre il cambio degli alfieri con Ad3.", "Contro …g6 il pedone h avanza (h4) per minacciare h5 e aprire la colonna h."], "pgn": "1. d4 Nf6 2. Nc3 {Come nella Richter-Veresov il cavallo va in c3: le due aperture partono uguali, cambia la casa dell'alfiere.} 2... d5 3. Bf4 {Il sistema Rapport-Jobava. L'alfiere esce su f4 prima di chiudersi con e3, e il cavallo c3 è pronto a saltare in b5 per attaccare c7. Si arriva qui anche con 1.d4 d5 2.Cc3 Cf6 3.Af4.} 3... e6 {Il Nero apre la strada al suo alfiere f8.} (3... c5 {Il Nero attacca subito il centro.} 4. e3 {Il pedone sostiene d4.} 4... cxd4 5. exd4 a6 {Il Nero toglie la casa b5 al cavallo.} 6. Nf3 Nc6 7. Be2 Bf5 8. O-O e6 9. Ne5 {Il cavallo si piazza in e5, ben sostenuto dal pedone d4. Piano: Ad3 per cambiare l'alfiere f5, poi f4 e attacco.}) (3... Bf5 {Il Nero sviluppa l'alfiere prima di chiudersi con ...e6.} 4. e3 e6 5. Nf3 c6 6. Bd3 {Si offre il cambio degli alfieri: se il Nero cambia, il Bianco riprende e si sviluppa ancora.} 6... Nbd7 7. O-O Be7 8. h3 {Una casa di fuga per il re e niente ...Cg4 o ...Ag4. Piano: Ce5, poi f4, oppure De2 ed e4.} 8... O-O) (3... g6 {Il Nero prepara Ag7 e l'arrocco.} 4. e3 Bg7 5. h4 {L'idea d'attacco del Jobava: il pedone h minaccia h5 per aprire la colonna h davanti all'arrocco nero.} 5... h5 {Il Nero ferma il pedone, ma indebolisce la casa g5.} 6. Nf3 O-O 7. Be2 c5 8. dxc5 {Si prende il pedone: il Nero lo recupererà con ...Da5, ma il Bianco è ben sviluppato. Piano: Cd4 o Cg5, arrocco e pressione al centro.}) 4. Nb5 {Il colpo tipico: il cavallo minaccia Cxc7+, che attacca re e torre insieme.} 4... Na6 {Il Nero difende c7, ma il cavallo in a6 è fuori gioco.} (4... Bd6 {Il Nero offre il cambio degli alfieri.} 5. Nxd6+ cxd6 {Il Bianco ha la coppia degli alfieri e il Nero un pedone doppiato in d.} 6. e3 O-O 7. Nf3 Nc6 8. Bd3 {Sviluppo semplice. Piano: arrocco, c3 e poi pressione sul pedone d6.}) 5. e3 Be7 6. Nf3 c6 {Il Nero caccia il cavallo b5.} 7. Nc3 {Il cavallo torna indietro, ma ha ottenuto quello che voleva: il cavallo nero in a6 è mal piazzato.} 7... O-O 8. Bd3 Nc7 9. O-O {Tutti i pezzi sviluppati e re al sicuro. Piano: Ce5 e poi f4, oppure De2 ed e4.}"}];
+const repertoires=[{"id": "richter-veresov", "title": "Richter-Veresov", "side": "Bianco", "against": "1.d4 Cf6 2.Cc3 d5 3.Ag5", "when": "Con 1.d4, quando il Nero risponde Cf6 e d5 (in qualunque ordine: anche 1.d4 d5 2.Cc3 Cf6 3.Ag5 porta qui). Contro 2…g6 o 2…e6 il Nero evita l'attacco: lì sviluppa i pezzi con calma e arrocca.", "plans": ["L'alfiere in g5 inchioda il cavallo f6: se il Nero non lo difende, Axf6 gli rovina i pedoni.", "Sviluppo semplice: Cf3, e3, Ad3 e arrocco.", "Contro …e6 si spinge e4 e si arriva a una Francese con più spazio.", "Il cavallo in e5, sostenuto da f4, è una base per attaccare l'arrocco nero."], "pgn": "1. d4 Nf6 2. Nc3 {Il cavallo va in c3, davanti al pedone c: una scelta insolita che porta subito il Nero fuori dalla teoria che conosce.} 2... d5 3. Bg5 {[%cal Rg5d8] L'attacco Richter-Veresov. L'alfiere inchioda il cavallo f6 e minaccia Axf6, che rovinerebbe la struttura dei pedoni neri. Si arriva qui anche con 1.d4 d5 2.Cc3 Cf6 3.Ag5.} 3... Nbd7 {La risposta più naturale: il cavallo difende f6, così Axf6 non rovina più i pedoni.} (3... g6 {Il Nero vuole mettere l'alfiere in g7 e arroccare in fretta.} 4. e3 {Niente fretta di cambiare in f6: il Bianco si sviluppa come nella linea principale.} 4... Bg7 5. Nf3 O-O 6. Be2 c6 7. O-O {Tutto sviluppato e re al sicuro. Piano: Ce5 sostenuto da f4, oppure h3 e Dd2 prima di spingere e4.}) (3... Bf5 {L'alfiere esce prima di essere chiuso dal pedone e6.} 4. Bxf6 {[%cal Rd8f6] Il Bianco cede l'alfiere per rovinare la struttura: dopo exf6 il Nero avrà pedoni doppiati in f.} 4... exf6 5. e3 c6 6. Bd3 {Offre il cambio degli alfieri: senza il suo alfiere migliore il Nero avrà meno risorse.} 6... Bxd3 7. Qxd3 Bd6 8. Nge2 O-O 9. O-O {Tutto sviluppato e re al sicuro. Piano: Cg3 e poi e4 per aprire il centro, dove i pedoni doppiati del Nero difendono male.}) (3... e6 4. e4 {Il Bianco prende il centro con due pedoni: si arriva a una Francese classica.} 4... Be7 (4... dxe4 5. Nxe4 Be7 6. Bxf6 Bxf6 7. Nf3 {Il Bianco ha più spazio e uno sviluppo semplice: Ad3, De2, arrocco.}) 5. e5 {Il pedone caccia il cavallo e chiude il centro.} 5... Nfd7 6. Bxe7 Qxe7 7. f4 {La catena di pedoni d4-e5-f4 toglie spazio al Nero. Attenzione: il Nero attaccherà la base della catena con ...c5 e ...f6.} 7... O-O 8. Nf3 c5 9. Qd2 Nc6 10. O-O-O {Arrocco lungo: donna e torri sostengono d4, e il Bianco potrà avanzare con i pedoni sull'ala di re.}) (3... c5 {Contrattacco immediato al centro.} 4. e3 {Risposta calma: il pedone e3 sostiene d4, e se il Nero cambia in d4 si riprende con il pedone.} 4... cxd4 5. exd4 Nc6 6. Nf3 Bg4 7. h3 {Si chiede all'alfiere di decidere.} 7... Bxf3 8. Qxf3 {Il Bianco ha la coppia degli alfieri e la donna attiva in f3.} 8... e6 9. Bb5 {L'alfiere inchioda il cavallo c6. Piano: arrocco, poi Axf6 al momento giusto e pressione sul pedone d5.}) 4. Nf3 {Sviluppo semplice: un pezzo alla volta, verso il centro.} 4... g6 (4... h6 {Il Nero chiede all'alfiere di decidere.} 5. Bh4 {L'alfiere resta sulla diagonale e mantiene l'inchiodatura.} 5... g5 {Spinta ambiziosa ma indebolisce l'arrocco nero.} 6. Bg3 Ne4 7. Nxe4 dxe4 8. Nd2 {Il pedone e4 è isolato in mezzo al campo e il Bianco lo attaccherà con e3, Dg4 o Cc4. Lezione: le spinte ...h6 e ...g5 lasciano buchi intorno al re.}) 5. e3 {Protegge d4 e apre la strada all'alfiere f1.} 5... Bg7 6. Bd3 O-O 7. O-O c5 8. Ne5 {[%cal Ge5f7,Bf2f4] Il cavallo si piazza in e5, un avamposto da cui guarda f7 e d7. Spesso il Bianco lo sostiene con f4: è la struttura del Muro di pietra, con un attacco sull'ala di re.}"}, {"id": "rapport-jobava", "title": "Rapport-Jobava", "side": "Bianco", "against": "1.d4 Cf6 2.Cc3 d5 3.Af4", "when": "Con 1.d4, quando il Nero risponde Cf6 e d5 (in qualunque ordine). Parte come la Richter-Veresov: con 3.Ag5 giochi la Veresov, con 3.Af4 il Rapport-Jobava. È un'apertura più aggressiva, con piani d'attacco semplici.", "plans": ["Il cavallo c3 può saltare in b5 per attaccare c7: il Nero deve sempre tenerne conto.", "Dopo e3 l'alfiere f4 resta fuori dalla catena di pedoni, attivo.", "Contro …Af5 si offre il cambio degli alfieri con Ad3.", "Contro …g6 il pedone h avanza (h4) per minacciare h5 e aprire la colonna h."], "pgn": "1. d4 Nf6 2. Nc3 {Come nella Richter-Veresov il cavallo va in c3: le due aperture partono uguali, cambia la casa dell'alfiere.} 2... d5 3. Bf4 {Il sistema Rapport-Jobava. L'alfiere esce su f4 prima di chiudersi con e3, e il cavallo c3 è pronto a saltare in b5 per attaccare c7. Si arriva qui anche con 1.d4 d5 2.Cc3 Cf6 3.Af4.} 3... e6 {Il Nero apre la strada al suo alfiere f8.} (3... c5 {Il Nero attacca subito il centro.} 4. e3 {Il pedone sostiene d4.} 4... cxd4 5. exd4 a6 {Il Nero toglie la casa b5 al cavallo.} 6. Nf3 Nc6 7. Be2 Bf5 8. O-O e6 9. Ne5 {Il cavallo si piazza in e5, ben sostenuto dal pedone d4. Piano: Ad3 per cambiare l'alfiere f5, poi f4 e attacco.}) (3... Bf5 {Il Nero sviluppa l'alfiere prima di chiudersi con ...e6.} 4. e3 e6 5. Nf3 c6 6. Bd3 {Si offre il cambio degli alfieri: se il Nero cambia, il Bianco riprende e si sviluppa ancora.} 6... Nbd7 7. O-O Be7 8. h3 {Una casa di fuga per il re e niente ...Cg4 o ...Ag4. Piano: Ce5, poi f4, oppure De2 ed e4.} 8... O-O) (3... g6 {Il Nero prepara Ag7 e l'arrocco.} 4. e3 Bg7 5. h4 {[%cal Gh4h5] L'idea d'attacco del Jobava: il pedone h minaccia h5 per aprire la colonna h davanti all'arrocco nero.} 5... h5 {Il Nero ferma il pedone, ma indebolisce la casa g5.} 6. Nf3 O-O 7. Be2 c5 8. dxc5 {Si prende il pedone: il Nero lo recupererà con ...Da5, ma il Bianco è ben sviluppato. Piano: Cd4 o Cg5, arrocco e pressione al centro.}) 4. Nb5 {[%cal Rb5c7] Il colpo tipico: il cavallo minaccia Cxc7+, che attacca re e torre insieme.} 4... Na6 {Il Nero difende c7, ma il cavallo in a6 è fuori gioco.} (4... Bd6 {Il Nero offre il cambio degli alfieri.} 5. Nxd6+ cxd6 {Il Bianco ha la coppia degli alfieri e il Nero un pedone doppiato in d.} 6. e3 O-O 7. Nf3 Nc6 8. Bd3 {Sviluppo semplice. Piano: arrocco, c3 e poi pressione sul pedone d6.}) 5. e3 Be7 6. Nf3 c6 {Il Nero caccia il cavallo b5.} 7. Nc3 {Il cavallo torna indietro, ma ha ottenuto quello che voleva: il cavallo nero in a6 è mal piazzato.} 7... O-O 8. Bd3 Nc7 9. O-O {Tutti i pezzi sviluppati e re al sicuro. Piano: Ce5 e poi f4, oppure De2 ed e4.}"}];
+let lesson=null,lsf=null,lsfFen=null,lsfNext=null,lsfLast=null;const lessonEvals={};
+function lessonEvalText(fen){const v=lessonEvals[fen];if(v===undefined)return '…';if(typeof v==='string')return v;return (v>=0?'+':'')+(v/100).toFixed(2);}
+function lessonEvalStart(fen){
+ try{
+  if(!lsf){lsf=new Worker('engine/stockfish-19-lite-single.js');lsf.onmessage=ev=>{const l=String(ev.data);
+   if(l.startsWith('info')&&l.includes(' score ')){const d=Number(l.match(/ depth (\d+)/)?.[1]||0),cp=l.match(/ score cp (-?\d+)/),mt=l.match(/ score mate (-?\d+)/),sign=lsfFen.split(' ')[1]==='w'?1:-1;if(d>=8)lsfLast=mt?(Number(mt[1])*sign>0?'#':'#-')+Math.abs(mt[1]):Number(cp[1])*sign;}
+   else if(l.startsWith('bestmove')){if(lsfLast!==null&&lsfFen)lessonEvals[lsfFen]=lsfLast;const done=lsfFen;lsfFen=null;const out=$('#lesson-eval');if(out&&out.dataset.fen===done)out.textContent=lessonEvalText(done);if(lsfNext){const n=lsfNext;lsfNext=null;lessonEval(n);}}};
+   lsf.postMessage('uci');}
+  lsfFen=fen;lsfLast=null;lsf.postMessage('position fen '+fen);lsf.postMessage('go depth 14');
+ }catch{lessonEvals[fen]='—';}
+}
+function lessonEval(fen){if(lessonEvals[fen]!==undefined)return;if(lsfFen){if(lsfFen!==fen){lsfNext=fen;lsf.postMessage('stop');}return;}lessonEvalStart(fen);}
+function lessonOpen(cfg){lesson={...cfg,step:0,phase:'show',selected:null,wrong:null,tries:0,misses:0,asked:0,correct:false};lessonRender();setTimeout(()=>$('#lesson .lesson-next')?.focus(),30);}
+function lessonClose(){lesson=null;$('#lesson')?.remove();document.body.classList.remove('lesson-open');}
+function lessonPos(n){const moves=lesson.ids.slice(0,n).map(i=>lesson.nodes[i].san);return {...trapPosition(moves,n),flipped:lesson.side==='b'};}
+function lessonIsMine(k){return k>=lesson.autoUntil&&(k%2===0?'w':'b')===lesson.side;}
+function lessonArrows(list,flipped){
+ if(!list.length)return '';
+ const c=i=>{const f=flipped?7-fileOf(i):fileOf(i),r=flipped?7-rowOf(i):rowOf(i);return [f+.5,r+.5];};
+ const col={G:'#16a36f',R:'#e5484d',Y:'#f0a500',B:'#2a2ad4'};
+ return '<svg class="lesson-arrows" viewBox="0 0 8 8" aria-hidden="true"><defs>'+Object.entries(col).map(([k,v])=>'<marker id="ah'+k+'" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="'+v+'"/></marker>').join('')+'</defs>'+
+  list.map(a=>{const [x1,y1]=c(a.from),[x2,y2]=c(a.to),dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ex=x2-dx/len*.32,ey=y2-dy/len*.32;return '<line x1="'+x1+'" y1="'+y1+'" x2="'+ex.toFixed(3)+'" y2="'+ey.toFixed(3)+'" stroke="'+col[a.color]+'" stroke-width=".17" stroke-linecap="round" opacity=".88" marker-end="url(#ah'+a.color+')"/>';}).join('')+'</svg>';
+}
+function lessonRender(){
+ if(!lesson)return;
+ let box=$('#lesson');if(!box){box=document.createElement('div');box.id='lesson';box.className='lesson-overlay';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');document.body.appendChild(box);document.body.classList.add('lesson-open');}
+ const L=lesson,N=L.ids.length,nodes=L.nodes;
+ let pos,text,head='Spiegazioni',arrows=[],board,foot;
+ if(L.phase==='done'){
+  pos=lessonPos(N);head='Linea completata';
+  text='<p class="lesson-big">Ben fatto!</p><p>'+(L.asked?'Mosse giocate da te: '+L.asked+', giuste al primo tentativo: '+(L.asked-L.misses)+'.':'Hai seguito tutta la linea.')+'</p><p>Ripetila tra qualche giorno: è così che una linea entra nel repertorio.</p>';
+  foot=act('Ripeti','lesson-restart','outline','','repeat')+act('Chiudi','lesson-close','primary lesson-next');
+ } else if(L.phase==='ask'){
+  pos={...lessonPos(L.step),selected:L.selected,wrong:L.wrong};head='Tocca a te';
+  text='<p class="lesson-big">Quale mossa gioca il '+nameOf(pos.turn)+'?</p><p>'+(L.tries===0?'Gioca sulla scacchiera la mossa della linea: tocca il pezzo e poi la casa.':L.tries===1?'Non è la mossa della linea. Riprova.':'Suggerimento: muovi il pezzo evidenziato.')+'</p>';
+  foot=act('←','lesson-back','outline lesson-back','aria-label="Indietro"')+act('Mostra la mossa','lesson-reveal','outline lesson-next');
+ } else {
+  pos=lessonPos(L.step);
+  if(L.step===0){text='<p class="lesson-big">'+esc(L.title)+'</p><p>'+esc(L.intro||'Segui la linea mossa per mossa. Quando tocca a te, gioca la mossa sulla scacchiera.')+'</p>';}
+  else{const node=nodes[L.ids[L.step-1]],label=repMoveLabel(node),mine=lessonIsMine(L.step-1);
+   arrows=[{from:pos.last[0],to:pos.last[1],color:'G'},...(node.arrows||[])];
+   text='<p>'+(mine&&L.correct?'<span class="lesson-ok">Esatto!</span> ':'')+'<b>'+esc(label)+'</b> '+esc(node.comment||(mine?(L.correct?'':'Ecco la mossa della linea.'):'Il '+nameOf(L.step%2===1?'w':'b')+' risponde così.'))+'</p>';}
+  foot=act('←','lesson-back','outline lesson-back','aria-label="Indietro"'+(L.step===0?' disabled':''))+act(L.step===N?'Fine':'Continua','lesson-next','lime lesson-next');
+ }
+ const fen=toFen(pos.cells,pos.turn);if(L.phase!=='ask')lessonEval(fen);
+ board=boardMarkup(pos,{play:L.phase==='ask'}).replaceAll('data-action="square" data-square=','data-action="lesson-sq" data-lsq=').replace(/<\/div>$/,lessonArrows(arrows.filter(a=>a.from!==undefined),pos.flipped)+'</div>');
+ const progress=Math.round(100*(L.phase==='done'?1:L.step/N));
+ box.innerHTML='<div class="lesson-card"><div class="lesson-top"><h2>'+head+'</h2>'+act('✕','lesson-close','link lesson-x','aria-label="Chiudi la lezione"')+'</div>'+
+  '<div class="lesson-progress" role="progressbar" aria-valuenow="'+progress+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+progress+'%"></span></div>'+
+  '<p class="lesson-eval">Valutazione: <b id="lesson-eval" data-fen="'+esc(fen)+'">'+(L.phase==='ask'?'dopo la tua mossa':lessonEvalText(fen))+'</b></p>'+
+  '<div class="lesson-board">'+board+'</div><div class="lesson-text" aria-live="polite">'+text+'</div><div class="lesson-foot">'+foot+'</div></div>';
+}
+function lessonAdvance(){
+ const L=lesson,N=L.ids.length;L.correct=false;
+ if(L.step>=N){L.phase='done';return lessonRender();}
+ if(lessonIsMine(L.step)){L.phase='ask';L.tries=0;L.selected=L.wrong=null;L.asked++;}
+ else{L.step++;L.phase='show';}
+ lessonRender();
+}
+function lessonSquare(i){
+ const L=lesson,pos=lessonPos(L.step),want=lessonPos(L.step+1).last;
+ if(L.selected===null||(pos.cells[i]&&color(pos.cells[i])===pos.turn)){if(pos.cells[i]&&color(pos.cells[i])===pos.turn){L.selected=i;L.wrong=null;}return lessonRender();}
+ if(L.selected===want[0]&&i===want[1]){L.step++;L.phase='show';L.correct=L.tries===0;L.selected=null;return lessonRender();}
+ L.wrong=i;L.tries++;if(L.tries===1)L.misses++;L.selected=L.tries>=2?want[0]:null;lessonRender();
+}
 let repIndex=0,repLine=null,repPly=0;
 function repCurrent(){const r=repertoires[repIndex],nodes=trapTree(r.pgn),ids=repLine||trapLineFrom(nodes,0);return {r,nodes,ids,moves:ids.map(i=>nodes[i].san)};}
 function repMoveLabel(x){return (x.ply%2===1?(x.ply+1)/2+'.':x.ply/2+'…')+itSan(x.san);}
@@ -883,7 +971,7 @@ function repPage(){
   (repertoires.length<2?'':'<div class="tablist" aria-label="Apertura">'+repertoires.map((x,i)=>act(x.title,'rep-pick','outline','data-rep="'+i+'" aria-pressed="'+(i===repIndex)+'"')).join('')+'</div>')+
   '<section class="card panel rep-intro"><h2>'+esc(r.title)+' <span class="rep-moves">'+esc(r.against)+'</span></h2><p>'+esc(r.when)+'</p><h3>Il piano in breve</h3><ul>'+r.plans.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>'+
   '<div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('rep-prev','rep-next',repPly,moves.length)+'</section>'+
-  '<section class="card panel"><h2>Le risposte del Nero</h2><p class="muted small">Dopo '+esc(moves.slice(0,nodes[fork].ply).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'.':'')+itSan(m)).join(' '))+'</p>'+answers+
+  '<section class="card panel"><h2>Le risposte del Nero</h2><p class="muted small">Dopo '+esc(moves.slice(0,nodes[fork].ply).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'.':'')+itSan(m)).join(' '))+'</p>'+answers+'<div class="actions">'+act('Lezione guidata su questa linea','lesson-rep','lime','','play')+'</div>'+
   '<div class="info-box rep-note">'+(repPly?'<b>'+esc(repMoveLabel(node))+'</b> ':'')+esc(note)+'</div>'+
   '<h3 class="notation-title">Tutta la linea</h3>'+trapNotation(nodes,cur,'rep-node',false)+(pos?analysisBox(pos.cells,pos.turn):'')+'</section></div>';
 }
@@ -891,7 +979,7 @@ function trapPage(){
  const g=filippoTraps[trapIndex],main=trapMoves(g.raw),cur=trapCurrent(),moves=cur.moves,critical=Math.min(g.critical,main.length-1);let board,shown=null;
  const at=trapPly===critical&&!trapSolved;
  try{const pos=trapPosition(moves,trapPly);shown=pos;board=boardMarkup({...pos,selected:trapSelected,wrong:trapWrong},{play:at}).replace(/data-action="square"/g,'data-action="trap-square"').replace(/data-square=/g,'data-trap-square=');if(at)board=board.replace(/tabindex="-1"/g,'tabindex="0"');}catch(e){board='<p>'+esc(e.message)+'</p>';}
- return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / 16</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2>'+(trapSolved?'':'<p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+itSan(m)).join(' '))+'</p>')+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(itSan(main[critical]))+'</p><h3 class="notation-title">Partita e varianti</h3><p class="muted small">Tocca una mossa per vedere la posizione. Le varianti sono fra parentesi.</p>'+trapNotation(cur.nodes,cur.ids[trapPly-1])+(shown?analysisBox(shown.cells,shown.turn):'')+'<details><summary>PGN originale</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
+ return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / 16</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Lezione guidata','lesson-trap','lime','','play')+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2>'+(trapSolved?'':'<p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+itSan(m)).join(' '))+'</p>')+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(itSan(main[critical]))+'</p><h3 class="notation-title">Partita e varianti</h3><p class="muted small">Tocca una mossa per vedere la posizione. Le varianti sono fra parentesi.</p>'+trapNotation(cur.nodes,cur.ids[trapPly-1])+(shown?analysisBox(shown.cells,shown.turn):'')+'<details><summary>PGN originale</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
 }
 
 function metric(label,glyph,tone,value,suffix,sub,bar) {
@@ -1425,6 +1513,14 @@ Object.assign(actions,{
  'replay-prev':()=>{const e=session.exercise;replay(Math.max(0,(e.replay<0?e.item.moves.length:e.replay)-1));},
  'replay-next':()=>{const e=session.exercise;replay(Math.min(e.item.moves.length,(e.replay<0?e.item.moves.length:e.replay)+1));},
  engine:b=>engineStart(b.dataset.fen),
+ 'lesson-sq':b=>lessonSquare(Number(b.dataset.lsq)),
+ 'lesson-next':()=>lesson.phase==='done'?lessonClose():lessonAdvance(),
+ 'lesson-back':()=>{if(lesson.phase==='ask'){lesson.phase='show';lesson.asked--;}else if(lesson.step>0){lesson.step--;lesson.phase='show';lesson.correct=false;}lessonRender();},
+ 'lesson-reveal':()=>{lesson.step++;lesson.phase='show';lesson.correct=false;lesson.selected=null;if(lesson.tries===0)lesson.misses++;lessonRender();},
+ 'lesson-restart':()=>lessonOpen({...lesson}),
+ 'lesson-close':()=>lessonClose(),
+ 'lesson-rep':()=>{const {r,nodes,ids}=repCurrent();let fork=0;while(nodes[fork].children.length===1)fork=nodes[fork].children[0];const branch=ids[nodes[fork].ply];lessonOpen({title:r.title+': '+repMoveLabel(nodes[branch]),intro:'Segui la linea mossa per mossa. Le mosse del Bianco le giochi tu: tocca il pezzo e poi la casa.',nodes,ids,side:'w',autoUntil:0});},
+ 'lesson-trap':()=>{const g=filippoTraps[trapIndex],nodes=trapTree(g.raw),ids=trapLineFrom(nodes,0);lessonOpen({title:g.title,intro:'La partita scorre da sola fino al momento chiave. Da lì tocca a te: trova la mossa giusta.',nodes,ids,side:g.critical%2===0?'w':'b',autoUntil:g.critical});},
  'rep-pick':b=>{repIndex=Number(b.dataset.rep);repLine=null;repPly=0;render();},
  'rep-node':b=>{const nodes=trapTree(repertoires[repIndex].pgn),id=Number(b.dataset.node);repLine=trapLineFrom(nodes,id);repPly=nodes[id].ply;render();$('.notation .mv.on')?.focus({preventScroll:true});},
  'rep-prev':()=>{if(repPly>0){repPly--;render();$('[data-action="rep-prev"]:not([disabled])')?.focus({preventScroll:true});}},
@@ -1460,6 +1556,7 @@ document.addEventListener('change',event=>{
 });
 document.addEventListener('submit',event=>{if(event.target.id==='filters')event.preventDefault();});
 document.addEventListener('keydown',event=>{
+  if(lesson){if(event.key==='Escape')lessonClose();return;}
   if(event.key==='Escape'&&$('#sidebar').classList.contains('open'))actions.menu();
   const b=event.target.closest('[data-square]');
   const offset={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key];
