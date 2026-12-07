@@ -1583,6 +1583,12 @@ document.addEventListener('submit',event=>{if(event.target.id==='filters')event.
 document.addEventListener('keydown',event=>{
   if(lesson){if(event.key==='Escape')lessonClose();return;}
   if(event.key==='Escape'&&$('#sidebar').classList.contains('open'))actions.menu();
+  // ← e → premono le freccine delle mosse (trappole, repertorio, posizioni, soluzione)
+  const arrow={ArrowLeft:'first',ArrowRight:'last'}[event.key];
+  if(arrow&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!$('#dialog').open&&!event.target.closest('[data-square],input,select,textarea,[contenteditable]')){
+    const button=$('.move-arrows button:'+arrow+'-of-type');
+    if(button){event.preventDefault();button.click();return;}
+  }
   const b=event.target.closest('[data-square]');
   const offset={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key];
   if(!b||!offset)return;
