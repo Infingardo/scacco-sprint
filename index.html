@@ -309,6 +309,7 @@ body.lesson-open{overflow:hidden}
       <div class="offline-mark"><span class="offline-led"></span><span>Uso offline</span><span data-icon="shield"></span></div>
       <p>Progressi e note su questo dispositivo.</p>
       <button class="download" data-action="offline"><span data-icon="download"></span> Scarica HTML offline</button>
+      <button class="download" data-action="advice"><span data-icon="plus"></span> Lascia un consiglio</button>
     </div>
   </aside>
   <div class="workspace">
@@ -1405,6 +1406,38 @@ function noteForm(position='',id='') {
       notify('Nota salvata.');
     });
 }
+function adviceForm() {
+  $('#sidebar').classList.remove('open');
+  modal('Lascia un consiglio','<form class="form-grid">'+
+    '<label class="field span"><span>Il tuo consiglio</span><textarea name="testo" maxlength="2000" required></textarea></label>'+
+    '<label class="field span"><span>Nome (facoltativo)</span><input name="nome" maxlength="80" autocomplete="off"></label>'+
+    '<input name="sito" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">'+
+    '<p class="footnote field span">Lo riceve solo chi cura l’app. Non inserire dati personali.</p>'+
+    '<p class="info-box field span" role="alert" hidden></p>'+
+    '<div class="actions field span"><button type="submit" class="btn primary">Invia</button></div></form>',async(form,data)=>{
+    if(data.get('sito')){dialog.close();return;} // campo invisibile: lo compilano solo i programmi
+    const testo=data.get('testo').trim(),nome=data.get('nome').trim();
+    const field=form.elements.testo;
+    if(testo.length<3){
+      field.setCustomValidity('Scrivi almeno qualche parola.');
+      field.reportValidity();
+      field.addEventListener('input',()=>field.setCustomValidity(''),{once:true});
+      return;
+    }
+    const button=$('button[type="submit"]',form),message=$('[role="alert"]',form);
+    button.disabled=true;message.hidden=true;
+    try{
+      if(!cloud)await initCloud();
+      const {error}=await cloud.from('consigli').insert({testo,nome:nome||null});
+      if(error)throw error;
+      if(form.isConnected)dialog.close();
+      notify('Consiglio inviato. Grazie!');
+    }catch{
+      message.textContent='Invio non riuscito. Controlla la connessione e riprova: il testo resta qui.';
+      message.hidden=false;button.disabled=false;
+    }
+  });
+}
 function versionForm() {
   modal('Registra versione','<form class="form-grid"><label class="field"><span>Nome della versione</span><input name="title" maxlength="90" required></label><label class="field"><span>Data</span><input type="date" name="date" value="'+localDay()+'" required></label><label class="field span"><span>Modifiche, una per riga</span><textarea name="changes" maxlength="4000" required></textarea></label><div class="actions field span"><button type="submit" class="btn primary">Registra versione</button></div></form>',(form,data)=>{
     const title=data.get('title').trim();
@@ -1526,6 +1559,7 @@ const actions = {
   export:exportBackup,
   import:()=>$('#import').click(),
   offline:offlineDownload,
+  advice:adviceForm,
   menu:()=>{const open=$('#sidebar').classList.toggle('open');$('[data-action="menu"]').setAttribute('aria-expanded',open);if(open)$('#sidebar a')?.focus();}
 };
 Object.assign(actions,{
