@@ -239,7 +239,8 @@ body.lesson-open{overflow:hidden}
 </style>
 
 
-<link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon.svg"></head>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./master.css">
+</head>
 <body>
 <svg class="piece-sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs>
@@ -641,7 +642,7 @@ const modes = {
   review:{name:'Ripasso',icon:'repeat',tone:'amber',short:'Riprendi gli errori',description:'Rivedi le posizioni in scadenza, in ordine di priorità.'},
   single:{name:'Posizione singola',icon:'board'}
 };
-const pages = {trappole:['Le trappole di Filippo','knight'],repertorio:['Repertorio','book'],panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
+const pages = {master:['Master – Repertorio agonistico','book'],trappole:['Le trappole di Filippo','knight'],repertorio:['Repertorio','book'],panoramica:['Panoramica','grid'],allenamento:['Allenamento','route'],posizioni:['Posizioni','board'],ripasso:['Ripasso','repeat'],statistiche:['Statistiche','chart'],laboratorio:['Laboratorio','lab'],versioni:['Registro versioni','history']};
 const outcomes = {clean:'Senza aiuti',assisted:'Con aiuti o errori',revealed:'Soluzione vista',timeout:'Tempo scaduto',interrupted:'Interrotto dopo un errore'};
 const knowledge = {'Confermato':'good','Ipotesi':'hyp','Proposta':'info'};
 const demoNotes = [
@@ -651,7 +652,8 @@ const demoNotes = [
 ];
 const baseVersions = [
   {id:'originale',title:'App originale',date:'',changes:['31 posizioni con mosse sulla scacchiera, indizi, spiegazioni e risposte automatiche.','Percorso, Allenamento 5′, Sfida del giorno, Blitz 30″, Cosa minaccia? e Ripasso.','Ripasso dopo un errore o una soluzione vista. Progressi in locale.']},
-  {id:'site-v1',title:'Site · v1.0',date:'2026-11-29',changes:['Catalogo filtrabile, schede e storico di tempi ed esiti.','Ripasso adattivo con priorità e intervalli crescenti dopo le risposte corrette.','Laboratorio separato, registro versioni e backup JSON.','Copia HTML autonoma per l’uso offline.']}
+  {id:'site-v1',title:'Site · v1.0',date:'2026-11-29',changes:['Catalogo filtrabile, schede e storico di tempi ed esiti.','Ripasso adattivo con priorità e intervalli crescenti dopo le risposte corrette.','Laboratorio separato, registro versioni e backup JSON.','Copia HTML autonoma per l’uso offline.']},
+  {id:'site-v2.2',title:'Site · v2.2 Master',date:'2026-12-08',changes:['Repertorio agonistico con posizioni condivise dalle trasposizioni.','PGN, allenamento avanzato e ripasso con progressi sincronizzati.']},
 ];
 const storeKey = 'scacco-sprint-lab-state-v1';
 const dayMs = 86400000;
@@ -692,7 +694,7 @@ let comparison = {left:'originale',right:'site-v1'};
 let memoryOnly = false;
 
 function fresh() {
-  return {demo:false,seed:localDay(),attempts:[],notes:[],versions:[],paths:{}};
+  return {demo:false,seed:localDay(),attempts:[],notes:[],versions:[],masterAttempts:[],paths:{}};
 }
 function boot() {
   try {
@@ -715,7 +717,7 @@ function accountName(){return String(account?.user_metadata?.display_name||'').t
 function accountLabel(){const el=$('#account-label');if(el){el.textContent=account?(accountName()||'Account'):'Accedi';el.title=account?'Profilo personale':'Accedi o registrati';}}
 function mergeCloud(a,b){
  const out={...fresh(),...b,...a};
- for(const k of ['attempts','notes','versions','trapAttempts']){
+ for(const k of ['attempts','notes','versions','trapAttempts','masterAttempts']){
   const map=new Map();for(const x of [...(Array.isArray(b[k])?b[k]:[]),...(Array.isArray(a[k])?a[k]:[])]){if(!x||!x.id)continue;const old=map.get(x.id);if(!old||Number(x.at||0)>=Number(old.at||0))map.set(x.id,x);}out[k]=[...map.values()];
  }
  out.paths={};for(const k of Object.keys({...b.paths,...a.paths}))out.paths[k]=Math.max(Number(a.paths?.[k])||0,Number(b.paths?.[k])||0);
@@ -738,7 +740,7 @@ async function syncCloud(){
    if(result.data?.length){cloudStatus='Sincronizzato';if(!session&& !dialog.open)render();return;}
   }throw Error('Conflitto di sincronizzazione');
  }catch(e){if(account?.id===uid){cloudStatus='Non sincronizzato: dati salvati sul dispositivo';dirty=true;}}
- finally{syncing=false;if(dirty&&account?.id===uid&&cloudStatus==='Sincronizzato')scheduleCloud();}
+ finally{syncing=false;if(account&&account.id!==uid)scheduleCloud();else if(dirty&&account?.id===uid&&cloudStatus==='Sincronizzato')scheduleCloud();}
 }
 async function setAccount(user){
  if((account?.id||null)===(user?.id||null)){if(user){account=user;accountLabel();}return;}
@@ -849,7 +851,7 @@ function boardCard(item, source, play=false) {
   return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+(route()[0]==='posizioni'&&onePreview?.show?moveArrows('detail-prev','detail-next',onePreview.plies,item.moves.length):route()[0]==='allenamento'&&source.done?moveArrows('replay-prev','replay-next',source.replay<0?item.moves.length:source.replay,item.moves.length):'')+start+'</section>';
 }
 function nav(active) {
-  const groups=[['Allenati',['panoramica','allenamento','ripasso','posizioni','trappole','repertorio','statistiche']],['Strumenti',['laboratorio','versioni']]];
+  const groups=[['Allenati',['panoramica','allenamento','ripasso','posizioni','trappole','repertorio','master','statistiche']],['Strumenti',['laboratorio','versioni']]];
   const count=reviewQueue(true).length;
   $('#nav').innerHTML=groups.map(([label,keys])=>'<nav class="nav-group" aria-label="'+label+'"><p>'+label+'</p>'+keys.map(key=>'<a class="nav-link" href="#'+key+'" '+(active===key?'aria-current="page"':'')+'>'+icon(pages[key][1])+pages[key][0]+(key==='ripasso'&&count?'<span class="nav-count">'+count+'</span>':'')+'</a>').join('')+'</nav>').join('');
   $('#breadcrumb').textContent=pages[active]?.[0] || 'Panoramica';
@@ -863,10 +865,36 @@ function goto(hash) {
   if (location.hash==='#'+hash) render();
   else location.hash=hash;
 }
+let masterController, masterLoading, masterError;
+function masterView() {
+  if(masterController)return masterController.show();
+  if(!masterLoading&&!masterError) {
+    masterLoading=import('./master.js?v=22').then(({createMaster})=>{
+      const refresh=()=>{if(route()[0]==='master')render();};
+      masterController=createMaster({
+        esc,select,render,refresh,save,engine:engineStart,state:()=>state,account:()=>account?.id||null,
+        nag:n=>nagText['$'+n]||'$'+n,
+        download:(text,name)=>fileDownload(name,new Blob([text],{type:'application/x-chess-pgn'})),
+        board:(fen,flipped,selected,last,focused)=>{
+          focusedCell=focused;
+          return boardMarkup({...decode(fen),flipped,selected:selected?indexOf(selected):null,
+            last:last?[indexOf(last.slice(0,2)),indexOf(last.slice(2,4))]:[]},{play:true});
+        },
+        focus:index=>{
+          const next=main.querySelector('[data-index="'+index+'"]');
+          if(next){main.querySelector('[data-master="square"][tabindex="0"]')?.setAttribute('tabindex','-1');next.tabIndex=0;next.focus({preventScroll:true});}
+        }
+      });
+      refresh();
+    }).catch(()=>{masterError=true;if(route()[0]==='master')render();});
+  }
+  return '<h1>Master – Repertorio agonistico</h1><p role="status">'+
+    (masterError?'Modulo Master non disponibile. Ricarica il sito per riprovare.':'Caricamento…')+'</p>';
+}
 function render() {
   const [page,detail]=route();
   nav(page);
-  const views={trappole:trapPage,repertorio:repPage,panoramica:dashboard,allenamento:workout,posizioni:detail&&byId(detail)?positionPage:catalogPage,ripasso:reviewPage,statistiche:statsPage,laboratorio:labPage,versioni:versionsPage};
+  const views={master:masterView,trappole:trapPage,repertorio:repPage,panoramica:dashboard,allenamento:workout,posizioni:detail&&byId(detail)?positionPage:catalogPage,ripasso:reviewPage,statistiche:statsPage,laboratorio:labPage,versioni:versionsPage};
   main.innerHTML=views[page](detail);
   if(sf&&sfState.running&&!$('#engine-out[data-fen="'+CSS.escape(sfState.fen)+'"]'))engineStop();
 }
@@ -1492,6 +1520,10 @@ function importBackup(file) {
     }
     state.attempts=merge(state.attempts,parsed.attempts);
     state.versions=merge(state.versions,parsed.versions);
+    if(Array.isArray(parsed.masterAttempts)){
+      const imported=parsed.masterAttempts.filter(a=>a&&text(a.id)&&text(a.card)&&/^(veresov|alekhine|chigorin)\|/.test(a.card)&&time(a.at)&&time(a.due)&&nonnegative(a.streak)&&['good','error','retry','reveal'].includes(a.outcome));
+      state.masterAttempts=merge(state.masterAttempts||[],imported);
+    }
     const notes=new Map(state.notes.map(n=>[n.id,n]));
     for(const note of parsed.notes) {
       const prior=notes.get(note.id);
@@ -1593,6 +1625,7 @@ Object.assign(actions,{
 });
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
 document.addEventListener('click',event=>{
+  if(route()[0]==='master'&&event.target.closest('[data-master]')){masterController?.action(event);return;}
   const b=event.target.closest('button[data-action]');
   if(b&&actions[b.dataset.action]) {
     event.preventDefault();
@@ -1603,6 +1636,7 @@ document.addEventListener('click',event=>{
   }
 });
 document.addEventListener('change',event=>{
+ if(route()[0]==='master'&&event.target.name?.startsWith('master-')){const name=event.target.name;masterController?.change(event).then(()=>{if(name!=='master-pgn')main.querySelector('[name="'+name+'"]')?.focus({preventScroll:true});});return;}
  if(event.target.id==='trap-select'){trapSelected=trapWrong=null;trapIndex=Number(event.target.value);trapPly=0;trapLine=null;trapSolved=false;trapFeedback='';render();return;}
   const el=event.target;
   if(el.id==='import'){importBackup(el.files[0]);el.value='';return;}
@@ -1617,6 +1651,7 @@ document.addEventListener('submit',event=>{if(event.target.id==='filters')event.
 document.addEventListener('keydown',event=>{
   if(lesson){if(event.key==='Escape')lessonClose();return;}
   if(event.key==='Escape'&&$('#sidebar').classList.contains('open'))actions.menu();
+  if(route()[0]==='master'&&!dialog.open){masterController?.keyboard(event);return;}
   // ← e → premono le freccine delle mosse (trappole, repertorio, posizioni, soluzione)
   const arrow={ArrowLeft:'first',ArrowRight:'last'}[event.key];
   if(arrow&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!$('#dialog').open&&!event.target.closest('[data-square],input,select,textarea,[contenteditable]')){
