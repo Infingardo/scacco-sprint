@@ -1,4 +1,4 @@
-import { Chess } from './vendor/chess.js';
+import { checkedFen, chessAt as makeChess, playUci as play, uci as uciOf } from './board-tools.js?v=23';
 
 const labels = {veresov:'Veresov e 1.d4 2.Cc3',alekhine:'Difesa Alekhine',chigorin:'Difesa Chigorin'};
 const modes = {study:'Esplora',memory:'Memoria',surprise:'Risposte impreviste',candidate:'Mosse candidate',review:'Ripasso',updates:'Novità'};
@@ -6,20 +6,11 @@ const statuses = {green:'Confermata',yellow:'Da approfondire',red:'Da rivedere'}
 const day = 86400000;
 const entry = {veresov:['d2d4'],alekhine:['e2e4'],chigorin:['d2d4','d7d5']};
 const italian = san => san.replace(/[KQRBN]/g, piece => ({K:'R',Q:'D',R:'T',B:'A',N:'C'})[piece]);
-function play(chess, uci) {
-  return chess.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]});
-}
 function key(chess) {
   const fields = chess.fen().split(' ').slice(0,4);
   if (fields[3] !== '-' && !chess.moves({verbose:true}).some(move=>move.flags.includes('e'))) fields[3]='-';
   return fields.join(' ');
 }
-const uciOf = move => move.from+move.to+(move.promotion||'');
-const makeChess = fen => {
-  const game = new Chess();
-  if (fen && !game.load(fen)) throw Error('Posizione FEN non valida.');
-  return game;
-};
 const pick = choices => choices[Math.floor(Math.random()*choices.length)];
 
 export function readPgn(raw) {
@@ -27,7 +18,8 @@ export function readPgn(raw) {
   const chapters = [];
   let tags = {}, game, graph, stack, last, moves, result, root, introduction;
   function finish() {
-    if (!moves) return;
+    if (!game) return;
+    if (!moves&&!tags.FEN) {game=null;tags={};return;}
     if (stack.length) throw Error('Parentesi di variante non chiusa.');
     chapters.push({title:tags.Event || 'PGN importato', root, graph, result, introduction});
     game = null; moves = 0; tags = {};
@@ -41,7 +33,7 @@ export function readPgn(raw) {
       continue;
     }
     if (!game) {
-      game = makeChess(tags.FEN);
+      game = makeChess(tags.FEN ? checkedFen(tags.FEN) : undefined);
       root = game.fen(); graph = {}; introduction=[]; stack = []; last = null; moves = 0; result = tags.Result || '*';
     }
     if (token[0] === '{' || token[0] === ';') {
@@ -79,6 +71,38 @@ export function readPgn(raw) {
   return chapters;
 }
 
+function personalLines(start,text) {
+  return text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+    const game=makeChess(start);
+    const sequence=line.replace(/\d+\.(?:\.\.)?/g,' ').trim().split(/\s+/);
+    return sequence.map(text=>{
+      const move=game.move(text,{sloppy:true});
+      if(!move)throw Error('Mossa non valida nella variante: '+text);
+      return move;
+    });
+  });
+}
+
+export function personalPgn({fen,title,comment,lines}) {
+  const cleanTitle=title.trim();
+  if(!cleanTitle)throw Error('Indica un titolo.');
+  const start=checkedFen(fen);
+  const variants=personalLines(start,lines).map(line=>{
+    const moves=line.map(move=>move.san);
+    const full=start.split(' ')[5];
+    const offset=start.split(' ')[1]==='b'?1:0;
+    return moves.map((san,i)=>{
+      const ply=i+offset, number=Number(full)+Math.floor(ply/2);
+      return (ply%2===0?number+'. ':i===0?number+'... ':'')+san;
+    });
+  });
+  const tag=cleanTitle.replaceAll('\\','\\\\').replaceAll('"','\\"');
+  const lead='[Event "'+tag+'"]\n[SetUp "1"]\n[FEN "'+start+'"]\n[Result "*"]\n\n';
+  const remarks=comment?'{ '+comment.replace(/[{}]/g,mark=>mark==='{'?'(':')')+' } ':'';
+  const main=variants.shift();
+  return lead+remarks+(main?[main[0],...variants.map(line=>'('+line.join(' ')+')'),...main.slice(1)].join(' ')+' ':'')+'*';
+}
+
 export function createMaster(ui) {
   let data, pending, failure, group='veresov', mode='study', imported=[], chapter=null, owner;
   let game=makeChess(), route=[], redo=[], selected=null, focused=60, notice='', anchor=null, lastNote=null, practice=null;
@@ -114,6 +138,54 @@ export function createMaster(ui) {
     const move=redo.pop() || next()[0]?.[0];
     if(move) step(move,false);
   }
+  const personal = () => state().masterPersonal || [];
+  function openPosition(fen) {
+    const root=checkedFen(fen);
+    loadChapter({title:'Posizione importata',root,graph:{},draft:true});
+    notice='Posizione importata. Puoi archiviarla o giocarla sulla scacchiera.';
+  }
+  function personalChapter(item) {
+    const pgn=personalPgn(item);
+    const parsed=readPgn(pgn)[0];
+    return {...parsed,title:item.title,pgn,item};
+  }
+  function personalEntries() {
+    return personal().map(item=>({title:item.title,item}));
+  }
+  function library() {
+    return [...(book().models||[]),...book().chapters,...personalEntries(),...imported];
+  }
+  function savePosition() {
+    const previous=chapter?.origin.item;
+    const editing=previous&&current()===key(makeChess(previous.fen));
+    const draft=editing?previous:{fen:game.fen(),title:'',lines:'',comment:''};
+    const owner=account();
+    ui.form(draft, values=>{
+      if(owner!==account())throw Error('Il profilo è cambiato. Riapri la posizione.');
+      const item={...draft,...values,id:draft.id||ui.uid(),at:Date.now()};
+      const nextChapter=personalChapter(item);
+      const list=state().masterPersonal ||= [];
+      const index=list.findIndex(row=>row.id===item.id);
+      if(index<0)list.push(item);else list[index]=item;
+      save();
+      loadChapter(nextChapter);
+      notice='Posizione personale salvata.';
+    });
+  }
+  function personalFeedback(uci) {
+    const matching=practice.lines.filter(line=>line[route.length]===uci);
+    if(!matching.length) {notice='Mossa legale fuori dalle soluzioni salvate.';return;}
+    step(uci);
+    practice.lines=matching;
+    const reply=matching[0][route.length];
+    if(reply) {
+      practice.lines=matching.filter(line=>line[route.length]===reply);
+      step(reply);
+    }
+    practice.done=practice.lines.every(line=>line.length<=route.length);
+    if(practice.done)record('good','personal|'+chapter.origin.item.id);
+    notice=practice.done?'Esercizio completato.':'Esatto. Trova il seguito.';
+  }
   const attemptList = () => state().masterAttempts || [];
   const cardID = fen => group+'|'+fen;
   function latest() {
@@ -129,8 +201,8 @@ export function createMaster(ui) {
     return [...latest().values()].filter(item=>item.due<=Date.now() && book().graph[item.card.split('|')[1]])
       .sort((a,b)=>a.due-b.due);
   }
-  function record(outcome) {
-    const card=cardID(current()), old=latest().get(card);
+  function record(outcome, card=cardID(current())) {
+    const old=(card.startsWith('personal|')?[...attemptList()].reverse().find(item=>item.card===card):latest().get(card));
     const streak=outcome==='good'?(old?.streak||0)+1:0;
     const intervals=[1,3,7,14,30,60];
     const id=globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random();
@@ -146,7 +218,7 @@ export function createMaster(ui) {
     if (mode==='review') {
       const queued=due()[0];
       if (!queued) {practice=null; go(entry[group]); notice='Nessuna posizione in scadenza.';return;}
-      go([],queued.card.split('|')[1]+' 0 1'); return;
+      go(pathTo(queued.card.split('|')[1])); return;
     }
     const repertoireAnchors=book().anchors.filter(candidate=>candidate.key.split(' ')[1]===player()&&book().graph[candidate.key]&&Object.keys(book().graph[candidate.key]).length);
     if(mode==='candidate') {
@@ -229,18 +301,29 @@ export function createMaster(ui) {
       }
       return '<h1>Master – Repertorio agonistico</h1><p role="status">'+esc(failure||'Caricamento repertorio…')+'</p>'+(failure?button('Riprova','load'):'');
     }
-    if(owner!==account()) {owner=account();imported=[];start();}
+    if(owner!==account()) {
+      if(owner!==undefined){imported=[];start();}
+      owner=account();
+    }
+    const incoming=ui.incoming();
+    if(incoming) {
+      ui.consumed();
+      try{openPosition(incoming);}catch(error){notice=error.message;}
+    }
     const repo=book(), item=assessment(), playing=Boolean(practice&&!practice.done);
     const f=game.fen(), note=lastNote?.notes || (!route.length ? chapter?.introduction : null) || [];
     const transpositions=chapter?0:repo.transpositions[current()];
     const side=game.turn()==='w'?'Bianco':'Nero';
     const startingFen=chapter?.root || (route.length?null:f);
     const startPly=startingFen?2*(Number(startingFen.split(' ')[5])-1)+(startingFen.split(' ')[1]==='b'?1:0):0;
-    const sourceLink='https://lichess.org/analysis/standard/'+encodeURIComponent(f.replaceAll(' ','_'));
     const promotion=selected?.promotion;
     const markup=board(f,player()==='b',promotion?promotion.from:selected,route.at(-1)?.uci,focused)
       .replaceAll('data-action="square" data-square=','data-master="square" data-index=');
-    const chapters=[...(repo.models||[]),...repo.chapters,...imported];
+    const chapters=library();
+    const selectedChapter=chapter?.origin.item?chapters.findIndex(item=>item.item?.id===chapter.origin.item.id):chapters.indexOf(chapter?.origin);
+    const canPractice=Boolean(chapter?.origin.item?.lines);
+    const completions=canPractice?attemptList().filter(item=>item.card==='personal|'+chapter.origin.item.id&&item.outcome==='good').length:0;
+    const navigation='<div class="move-arrows">'+button('◀','prev','aria-label="Mossa precedente" '+(!route.length||playing?'disabled':''))+button('▶','next','aria-label="Mossa successiva" '+((!redo.length&&!next().length)||playing?'disabled':''))+'</div>';
     return '<section class="master"><h1>Master – Repertorio agonistico</h1>'+
       '<div class="master-tools">'+select('master-group','Repertorio',Object.entries(labels),group)+select('master-mode','Attività',Object.entries(modes),mode)+'</div>'+
       (mode==='updates'?'<section class="card panel"><h2>Ultime verifiche</h2>'+repo.anchors.filter(a=>a.status).map(a=>
@@ -249,25 +332,30 @@ export function createMaster(ui) {
         a.candidates.filter(row=>row.archived&&row.uci!==a.original&&row.loss>=65).map(row=>'<br><span class="master-status red">Da rivedere</span> '+esc(italian(row.san))+' · '+row.loss+' centipawn di svantaggio rispetto alla migliore trovata.').join('')+'</p>').join('')+
         (repo.news||[]).map(news=>'<p>'+esc(news.text)+' <a href="'+esc(news.url)+'" target="_blank" rel="noopener noreferrer">'+esc(news.source)+'</a></p>').join('')+'</section>':'')+
       '<div class="master-layout"><section class="card board-card"><div class="board-head">Muove il '+side+'<span>'+f.split(' ')[5]+'.</span></div>'+markup+
-      '<div class="move-arrows">'+button('◀','prev','aria-label="Mossa precedente" '+(!route.length||playing?'disabled':''))+button('▶','next','aria-label="Mossa successiva" '+((!redo.length&&!next().length)||playing?'disabled':''))+'</div>'+
+      ui.toolbar(f,navigation)+
       (promotion?'<div class="master-tools">'+['q','r','b','n'].map((piece,i)=>button(['Donna','Torre','Alfiere','Cavallo'][i],'promotion','data-piece="'+piece+'"')).join('')+'</div>':'')+
-      '<p role="status">'+esc(notice)+'</p>'+(practice?'<div class="master-tools">'+button(practice.done?'Nuova posizione':'Riparti','start')+(playing?button('Mostra continuazioni','reveal'):'')+'</div>':'')+'</section>'+
+      '<p role="status">'+esc(notice)+'</p>'+(practice&&!practice.personal?'<div class="master-tools">'+button(practice.done?'Nuova posizione':'Riparti','start')+(playing?button('Mostra continuazioni','reveal'):'')+'</div>':'')+'</section>'+
       '<section class="card panel"><h2>'+esc(chapter?.title || item?.name || anchor?.name || 'Varianti')+'</h2>'+
       '<p class="master-line">'+esc(route.map((move,i)=>((startPly+i)%2===0?Math.floor((startPly+i)/2+1)+'. ':i===0?Math.floor(startPly/2+1)+'… ':'')+italian(move.san)).join(' '))+'</p>'+
       (transpositions?'<p>Trasposizione · '+transpositions+' posizioni di provenienza</p>':'')+
       (!playing?(item?.note?'<p>'+esc(item.note)+'</p>':'')+note.map(n=>'<p>'+esc(n.text||'')+(n.nags.length?' <b>'+esc(n.nags.map(nag=>ui.nag(nag)).join(' '))+'</b>':'')+'<br><small>'+esc(n.source)+'</small></p>').join('')+
         '<div class="master-tools">'+next().map(([uci,edge])=>button(italian(edge.san),'move','data-uci="'+uci+'"')).join('')+'</div>'+
-        evaluation(item)+button('Analizza con Stockfish','engine')+' <a class="btn small outline" href="'+esc(sourceLink)+'" target="_blank" rel="noopener noreferrer">Explorer Lichess</a>'+'<div id="engine-out" data-fen="'+esc(f)+'"></div>':
-        '<p>'+({candidate:'Scegli una mossa candidata sulla scacchiera.',surprise:'Trova la risposta a un ramo meno rappresentato.',review:'Gioca la continuazione da ripassare.',memory:'Ricostruisci la variante giocando la tua mossa.'})[mode]+'</p>')+
+        evaluation(item)+button('Analizza con Stockfish','engine')+'<div id="engine-out" data-fen="'+esc(f)+'"></div>':
+        '<p>'+(practice.personal?'Gioca una delle continuazioni salvate.':{candidate:'Scegli una mossa candidata sulla scacchiera.',surprise:'Trova la risposta a un ramo meno rappresentato.',review:'Gioca la continuazione da ripassare.',memory:'Ricostruisci la variante giocando la tua mossa.'}[mode])+'</p>')+
       '</section></div>'+
       '<section class="card panel"><h2>Posizioni critiche</h2><p class="footnote">Da ripassare: '+due().length+'</p><div class="master-tools">'+repo.anchors.filter(a=>mode!=='candidate'||a.candidates).map(a=>button(a.name,'anchor','data-key="'+esc(a.key)+'"')).join('')+'</div></section>'+
       (!playing?'<section class="card panel master-tree"><h2>Albero delle varianti</h2>'+tree(treeRoot||current(),3)+button('Centra sulla posizione','center')+'</section>':'')+
-      '<section class="card panel"><h2>Partite modello e PGN</h2>'+select('master-chapter','Archivio', [['','Albero di repertorio'],...chapters.map((c,i)=>[String(i),(c.title==='?'?c.source:c.title)+(c.url?' · partita modello':'')])],chapter?String(chapters.indexOf(chapter.origin)):'')+
+      '<section class="card panel"><h2>Partite modello e PGN</h2>'+select('master-chapter','Archivio', [['','Albero di repertorio'],...chapters.map((c,i)=>[String(i),(c.title==='?'?c.source:c.title)+(c.item?' · posizione personale':c.url?' · partita modello':'')])],selectedChapter>=0?String(selectedChapter):'')+
+      '<div class="master-tools">'+button(chapter?.origin.item&&f===chapter.root?'Modifica posizione':'Archivia posizione','save-position')+
+      (canPractice?button(playing?'Ricomincia esercizio':'Gioca l’esercizio','practice-position'):'')+
+      (completions?'<small>Completato '+completions+' '+(completions===1?'volta':'volte')+'</small>':'')+
+      (practice?.personal?button(playing?'Mostra soluzione':'Rivedi soluzione','view-position'):'')+'</div>'+
       (chapter?.origin.url?'<p><a href="'+esc(chapter.origin.url)+'" target="_blank" rel="noopener noreferrer">Fonte della partita</a></p>':'')+
       '<div class="master-tools"><label class="field">Importa PGN<input type="file" name="master-pgn" accept=".pgn,text/plain"></label>'+button(chapter?'Esporta PGN aperto':'Esporta PGN del repertorio','export')+'</div></section></section>';
   }
   function move(uci) {
-    if(practice&&!practice.done) feedback(uci);
+    if(practice?.personal&&!practice.done) personalFeedback(uci);
+    else if(practice&&!practice.done) feedback(uci);
     else if (!step(uci)) notice='Mossa illegale.';
     else notice='';
   }
@@ -278,7 +366,7 @@ export function createMaster(ui) {
     if(piece?.color===game.turn()) {selected=target;return;}
     if(typeof selected!=='string') return;
     const proposals=game.moves({square:selected,verbose:true}).filter(candidate=>candidate.to===target);
-    if(!proposals.length) {notice='Mossa illegale.';return;}
+    if(!proposals.length) {selected=null;notice='Mossa illegale.';return;}
     if(proposals.length>1) {selected={promotion:{from:selected,to:target}};return;}
     move(uciOf(proposals[0]));
   }
@@ -294,6 +382,11 @@ export function createMaster(ui) {
     if(d.master==='load') {failure=null;render();return;}
     if(!data) return;
     switch(d.master) {
+      case 'save-position': savePosition();return;
+      case 'practice-position':
+        practice={personal:true,done:false,lines:personalLines(chapter.root,chapter.origin.item.lines).map(line=>line.map(uciOf))};go([],chapter.root);break;
+      case 'view-position':
+        practice=null;go([],chapter.root);break;
       case 'prev': back(); break;
       case 'next': restore(); break;
       case 'square': square(Number(d.index)); break;
@@ -309,7 +402,7 @@ export function createMaster(ui) {
       case 'start': start(mode==='candidate'&&practice?.done?null:anchor);break;
       case 'engine': engine(game.fen());return;
       case 'export': {
-        const text=chapter?.origin.pgn || (chapter?chapter.origin.raw:book().chapters.map(item=>item.pgn).join('\n\n'));
+        const text=chapter?.origin.pgn || (chapter?(chapter.origin.raw||personalPgn({fen:chapter.root,title:chapter.title,lines:'',comment:''})):book().chapters.map(item=>item.pgn).join('\n\n'));
         if(text) ui.download(text,'scacco-sprint-master-'+group+'.pgn');
         return;
       }
@@ -324,9 +417,9 @@ export function createMaster(ui) {
       case 'master-group': group=input.value;start();break;
       case 'master-mode': mode=input.value;start();break;
       case 'master-chapter': {
-        const currentRepo=book();
-        const origin=[...(currentRepo.models||[]),...currentRepo.chapters,...imported][input.value];
-        if(origin)loadChapter(origin);else start();
+        const origin=library()[input.value];
+        try{if(origin)loadChapter(origin.item?personalChapter(origin.item):origin);else start();}
+        catch(error){notice=error.message;}
         break;
       }
       case 'master-pgn': {
@@ -354,7 +447,7 @@ export function createMaster(ui) {
     if(event.altKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
     const b=event.target.closest('[data-master="square"]');
     if(b) {
-      const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[event.key]*(player()==='b'?-1:1);
+      const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[event.key]*(b.closest('.chessboard').dataset.flipped==='true'?-1:1);
       const target=Number(b.dataset.index)+delta;
       if(target>=0&&target<64&&(Math.abs(delta)===8||Math.floor(target/8)===Math.floor(Number(b.dataset.index)/8))) {
         focused=target;ui.focus(target);
@@ -366,5 +459,8 @@ export function createMaster(ui) {
     }
     event.preventDefault();
   }
-  return {show,action,change,keyboard};
+  function drop(from,to) {
+    selected='abcdefgh'[from%8]+(8-Math.floor(from/8));square(to);render();ui.focus(to);
+  }
+  return {show,action,change,keyboard,drop};
 }

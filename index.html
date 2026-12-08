@@ -458,6 +458,8 @@ const threatPositions = [
 ];
 
 
+let boardTools;
+const orientations = new Map();
 const files = 'abcdefgh';
 const kinds = {p:'pedone', n:'cavallo', b:'alfiere', r:'torre', q:'donna', k:'re'};
 const other = side => side === 'w' ? 'b' : 'w';
@@ -521,10 +523,9 @@ function apply(cells, code) {
 
 const figurine={K:'♔\uFE0E',Q:'♕\uFE0E',R:'♖\uFE0E',B:'♗\uFE0E',N:'♘\uFE0E'};
 const pieceLetter={k:figurine.K,q:figurine.Q,r:figurine.R,b:figurine.B,n:figurine.N};
-function toFen(cells,turn){
+function diagramEngineFen(cells,turn){
  let rows=[];for(let r=0;r<8;r++){let row='',gap=0;for(let f=0;f<8;f++){const p=cells[r*8+f];if(p){if(gap)row+=gap;gap=0;row+=p;}else gap++;}rows.push(row+(gap||''));}
- let cr='';if(cells[60]==='K'){if(cells[63]==='R')cr+='K';if(cells[56]==='R')cr+='Q';}if(cells[4]==='k'){if(cells[7]==='r')cr+='k';if(cells[0]==='r')cr+='q';}
- return rows.join('/')+' '+turn+' '+(cr||'-')+' - 0 1';
+ return rows.join('/')+' '+turn+' - - 0 1';
 }
 function uciApply(cells,u){
  const from=indexOf(u.slice(0,2)),to=indexOf(u.slice(2,4)),p=cells[from];
@@ -575,10 +576,10 @@ function engineStart(fen){
  }catch{sfState.running=false;sfState.error='Stockfish non è disponibile su questo dispositivo. Prova Analizza su Lichess.';}
  engineShow();
 }
-function analysisBox(cells,turn){
- const fen=toFen(cells,turn);
+function analysisBox(source){
+ const fen=source.fen || diagramEngineFen(source.cells,source.turn);
  if(sfState.fen!==fen)engineStop();
- return '<div class="analysis"><h3>Analisi con il motore</h3><div class="actions"><a class="btn outline" href="https://lichess.org/analysis/standard/'+encodeURI(fen.replace(/ /g,'_'))+'" target="_blank" rel="noopener">'+icon('target')+' Analizza su Lichess</a>'+act('Valuta con Stockfish','engine','outline','data-fen="'+esc(fen)+'"'+(sfState.fen===fen&&sfState.running?' disabled':''),'bolt')+'</div><div id="engine-out" data-fen="'+esc(fen)+'">'+(sfState.fen===fen?engineLines():'')+'</div></div>';
+ return '<div class="analysis"><h3>Analisi con il motore</h3>'+(!source.fen?'<p class="footnote">Analisi del diagramma con arrocco ed en passant esclusi. La fonte contiene pezzi e turno.</p>':'')+'<div class="actions">'+act('Valuta con Stockfish','engine','outline','data-fen="'+esc(fen)+'"'+(sfState.fen===fen&&sfState.running?' disabled':''),'bolt')+'</div><div id="engine-out" data-fen="'+esc(fen)+'">'+(sfState.fen===fen?engineLines():'')+'</div></div>';
 }
 
 const allPositions = [...training, ...threatPositions];
@@ -598,9 +599,9 @@ allPositions.forEach((item, index) => {
   item.level = advanced.has(item.id) ? 'Avanzato' : easy.has(item.id) ? 'Base' : 'Intermedio';
 });
 function initialFor(puzzle) {
-  const {cells, turn} = decode(puzzle.fen);
-  const last = puzzle.previous ? apply(cells, puzzle.previous[0]) : null;
-  return {cells, turn: last ? other(turn) : turn, last};
+  const pos={...decode(puzzle.fen),last:null,fen:puzzle.fen.split(/\s+/).length===6?puzzle.fen:null,ep:'-'};
+  if(puzzle.previous)movePosition(pos,puzzle.previous[0]);
+  return pos;
 }
 
 'use strict';
@@ -654,6 +655,7 @@ const baseVersions = [
   {id:'originale',title:'App originale',date:'',changes:['31 posizioni con mosse sulla scacchiera, indizi, spiegazioni e risposte automatiche.','Percorso, Allenamento 5′, Sfida del giorno, Blitz 30″, Cosa minaccia? e Ripasso.','Ripasso dopo un errore o una soluzione vista. Progressi in locale.']},
   {id:'site-v1',title:'Site · v1.0',date:'2026-11-29',changes:['Catalogo filtrabile, schede e storico di tempi ed esiti.','Ripasso adattivo con priorità e intervalli crescenti dopo le risposte corrette.','Laboratorio separato, registro versioni e backup JSON.','Copia HTML autonoma per l’uso offline.']},
   {id:'site-v2.2',title:'Site · v2.2 Master',date:'2026-12-08',changes:['Repertorio agonistico con posizioni condivise dalle trasposizioni.','PGN, allenamento avanzato e ripasso con progressi sincronizzati.']},
+  {id:'site-v2.3',title:'Site · v2.3 Scacchiere e FEN',date:'2026-12-08',changes:['Trascinamento dei pezzi e strumenti FEN sulle scacchiere.','Integrazione con FEN Explorer e posizioni personali in Master.']},
 ];
 const storeKey = 'scacco-sprint-lab-state-v1';
 const dayMs = 86400000;
@@ -694,7 +696,7 @@ let comparison = {left:'originale',right:'site-v1'};
 let memoryOnly = false;
 
 function fresh() {
-  return {demo:false,seed:localDay(),attempts:[],notes:[],versions:[],masterAttempts:[],paths:{}};
+  return {demo:false,seed:localDay(),attempts:[],notes:[],versions:[],masterAttempts:[],masterPersonal:[],paths:{}};
 }
 function boot() {
   try {
@@ -717,7 +719,7 @@ function accountName(){return String(account?.user_metadata?.display_name||'').t
 function accountLabel(){const el=$('#account-label');if(el){el.textContent=account?(accountName()||'Account'):'Accedi';el.title=account?'Profilo personale':'Accedi o registrati';}}
 function mergeCloud(a,b){
  const out={...fresh(),...b,...a};
- for(const k of ['attempts','notes','versions','trapAttempts','masterAttempts']){
+ for(const k of ['attempts','notes','versions','trapAttempts','masterAttempts','masterPersonal']){
   const map=new Map();for(const x of [...(Array.isArray(b[k])?b[k]:[]),...(Array.isArray(a[k])?a[k]:[])]){if(!x||!x.id)continue;const old=map.get(x.id);if(!old||Number(x.at||0)>=Number(old.at||0))map.set(x.id,x);}out[k]=[...map.values()];
  }
  out.paths={};for(const k of Object.keys({...b.paths,...a.paths}))out.paths[k]=Math.max(Number(a.paths?.[k])||0,Number(b.paths?.[k])||0);
@@ -830,25 +832,62 @@ function summary(all=attempts()) {
   return {solved,clean,average,total:all.length,due:reviewQueue(true,all).length};
 }
 function boardMarkup(source, options={}) {
-  const {cells,turn,last=[],selected,wrong,flipped=false}=source;
+  const {cells,turn,last=[],selected,wrong,fen}=source;
+  const scope=options.scope||route()[0];
+  const flipped=boardFlipped(scope,source.flipped);
+  const hints=scope!=='master'||state.masterLegalHints!==false;
+  const targets=options.play&&hints&&selected!=null?legalDestinations(source,square(selected)):[];
   const single = options.play;
   const highlight = options.featured || [];
   const nodes = Array.from({length:64},(_,i)=>{
     const index=flipped?63-i:i, piece=cells[index], name=square(index);
     const tag=single?'button':'div';
     const label=piece ? name+', '+pieceLabel(piece) : name+', vuota';
-    const styling=[(fileOf(index)+rowOf(index))%2?'dark':'light',last?.includes(index)?'last':'',selected===index?'selected':'',wrong===index?'wrong':'',highlight.includes(index)?'featured':''].join(' ');
-    return '<'+tag+' class="sq '+styling+'" '+(single?'type="button" data-action="square" data-square="'+index+'" aria-label="'+label+'" '+(selected===index?'aria-pressed="true" ':'')+'tabindex="'+(index===focusedCell?0:-1)+'"':'')+(i%8===0?' data-rank="'+name[1]+'"':'')+(i>=56?' data-file="'+name[0]+'"':'')+'>'+(piece?'<svg aria-hidden="true" class="piece '+(color(piece)==='w'?'white':'black')+'" viewBox="0 0 45 45"><use href="#cb-'+(color(piece)==='w'?'w':'b')+piece.toUpperCase()+'"></use></svg>':'')+'</'+tag+'>';
+    const styling=[(fileOf(index)+rowOf(index))%2?'dark':'light',last?.includes(index)?'last':'',selected===index?'selected':'',wrong===index?'wrong':'',highlight.includes(index)?'featured':'',targets.includes(name)?'legal-target':''].join(' ');
+    return '<'+tag+' class="sq '+styling+'" '+(single?'type="button" data-action="square" data-square="'+index+'" data-coordinate="'+name+'" '+(piece&&color(piece)===turn?'data-drag ':'')+'aria-label="'+label+'" '+(selected===index?'aria-pressed="true" ':'')+'tabindex="'+(index===focusedCell?0:-1)+'"':'')+(i%8===0?' data-rank="'+name[1]+'"':'')+(i>=56?' data-file="'+name[0]+'"':'')+'>'+(piece?'<svg aria-hidden="true" class="piece '+(color(piece)==='w'?'white':'black')+'" viewBox="0 0 45 45"><use href="#cb-'+(color(piece)==='w'?'w':'b')+piece.toUpperCase()+'"></use></svg>':'')+'</'+tag+'>';
   });
   const diagram = cells.map((piece,i)=>piece?square(i)+' '+pieceLabel(piece):'').filter(Boolean).join(', ');
   const accessible = options.decorative?'aria-hidden="true"':single?'role="group" aria-label="Scacchiera interattiva, muove il '+nameOf(turn)+'"':'role="img" aria-label="'+esc('Scacchiera, '+diagram+'. Muove il '+nameOf(turn)+'.')+'"';
-  return '<div class="chessboard" '+accessible+'>'+nodes.join('')+'</div>';
+  return '<div class="chessboard" '+accessible+' data-flipped="'+flipped+'" data-scope="'+scope+'" data-hints="'+(hints?'yes':'no')+'"'+(fen?' data-fen="'+esc(fen)+'"':'')+'>'+nodes.join('')+'</div>';
+}
+function boardFlipped(scope,base=false){return Boolean(base)!==Boolean(orientations.get(scope));}
+function coordinateMoves(fen,from){
+  if(!fen||!boardTools)return [];
+  return boardTools.chessAt(fen).moves({square:from,verbose:true});
+}
+function ruleFen(source){
+ return source.fen||diagramEngineFen(source.cells,source.turn).replace(' - - 0 1',' - '+(source.ep||'-')+' 0 1');
+}
+function legalDestinations(source,from){
+  if(boardTools)return [...new Set(coordinateMoves(ruleFen(source),from).map(move=>move.to))];
+  const start=indexOf(from);
+  if(!source.cells[start])return [];
+  return source.cells.flatMap((_,i)=>playable(source.cells,source.turn,start,i)?[square(i)]:[]);
+}
+function boardToolbar(fen,scope,navigation=''){
+  const option=(label,action,attrs='',glyph='')=>act(label,action,'small outline',attrs,glyph);
+  const attributes='data-fen="'+esc(fen||'')+'"';
+  const native=/Mac/.test(navigator.platform||'')&&!(navigator.maxTouchPoints>1);
+  const lichess=fen?'https://lichess.org/analysis/standard/'+encodeURI(fen.replaceAll(' ','_')):'';
+  const emptyArrows=moveArrows('','',0,0);
+  return (navigation||emptyArrows)+'<div class="board-tools" aria-label="Strumenti della scacchiera">'+
+    option('Copia FEN','fen-copy',attributes+(fen?'':' disabled'),'download')+
+    option('Importa FEN','fen-import','','board')+
+    option('Gira scacchiera','fen-flip','data-scope="'+scope+'"','repeat')+
+    (native?fen?'<a class="btn small outline" href="fenexplorer://position?fen='+encodeURIComponent(fen)+'">Apri in FEN Explorer</a>':option('Apri in FEN Explorer','fen-disabled','disabled'):'')+
+    (lichess?'<a class="btn small outline" href="'+esc(lichess)+'" target="_blank" rel="noopener noreferrer">Analizza su Lichess</a>':option('Analizza su Lichess','fen-disabled','disabled'))+
+    (scope==='master'?option(state.masterLegalHints===false?'Mostra mosse legali':'Nascondi mosse legali','fen-hints','aria-pressed="'+(state.masterLegalHints!==false)+'"'):'')+
+    '</div>'+(!fen?'<p class="board-fen-note muted">La fonte riporta pezzi e turno. FEN completa non disponibile.</p>':'');
 }
 function moveArrows(prev,next,ply,total,limit=total){return '<div class="move-arrows" aria-label="Navigazione mosse">'+act('◀',prev,'outline','aria-label="Mossa precedente" title="Mossa precedente" '+(ply<=0?'disabled':''))+'<span aria-live="polite">'+ply+' / '+total+'</span>'+act('▶',next,'outline','aria-label="Mossa successiva" title="Mossa successiva" '+(ply>=limit?'disabled':''))+'</div>';}
 function boardCard(item, source, play=false) {
   const turn=source.turn;
   const start=item.previous?'<p class="footnote">Ultima mossa · '+esc(item.previous[1])+'</p>':'';
-  return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span>'+act('Gira la scacchiera','flip','small outline','', 'repeat')+'</div>'+boardMarkup(source,{play})+(route()[0]==='posizioni'&&onePreview?.show?moveArrows('detail-prev','detail-next',onePreview.plies,item.moves.length):route()[0]==='allenamento'&&source.done?moveArrows('replay-prev','replay-next',source.replay<0?item.moves.length:source.replay,item.moves.length):'')+start+'</section>';
+  const page=route()[0];
+  const navigation=page==='posizioni'?moveArrows('detail-prev','detail-next',onePreview.plies,item.moves.length,onePreview.show?item.moves.length:0):
+     source.done?moveArrows('replay-prev','replay-next',source.replay<0?item.moves.length:source.replay,item.moves.length):'';
+  return '<section class="card board-card"><div class="board-head"><span><span class="turn-dot '+(turn==='b'?'black':'')+'"></span> Muove il '+nameOf(turn)+'</span></div>'+
+    boardMarkup(source,{play})+boardToolbar(source.fen,page,navigation)+start+'</section>';
 }
 function nav(active) {
   const groups=[['Allenati',['panoramica','allenamento','ripasso','posizioni','trappole','repertorio','master','statistiche']],['Strumenti',['laboratorio','versioni']]];
@@ -858,8 +897,36 @@ function nav(active) {
   $('#demo-text').textContent=state.demo?'Dati dimostrativi':memoryOnly?'Salvataggio disattivato':'I miei dati';
 }
 function route() {
-  const [page,detail]=location.hash.slice(1).split('/');
+  const [page,detail]=location.hash.slice(1).split('?')[0].split('/');
   return [pages[page]?page:'panoramica',detail];
+}
+let incomingFen=null;
+function receiveFen(){
+ const [page,query]=location.hash.slice(1).split('?');
+ const fen=page==='master'&&new URLSearchParams(query).get('fen');
+ if(fen){incomingFen=fen;history.replaceState(null,'','#master');}
+}
+function openFen(fen){
+ incomingFen=fen;
+ if(lesson)lessonClose();
+ if(route()[0]==='master')render();else goto('master');
+}
+function importFenForm(){
+ modal('Importa FEN','<form class="stack"><label class="field">FEN completa<textarea name="fen" required maxlength="200" rows="3"></textarea></label><p class="footnote">La posizione si apre nella scacchiera di Master.</p><p role="status" class="field-error"></p><button class="btn primary" type="submit">Carica in Master</button></form>',(form,values)=>{
+  try{if(!boardTools)throw Error('Strumenti FEN non disponibili. Riapri la PWA.');const fen=boardTools.checkedFen(values.get('fen'));dialog.close();openFen(fen);}
+  catch(error){form.querySelector('[role=status]').textContent=error.message;}
+ });
+}
+function personalPositionForm(draft,commit){
+ modal(draft.id?'Modifica posizione':'Archivia posizione personale','<form class="stack">'+
+  '<label class="field">Titolo<input name="title" maxlength="96" required value="'+esc(draft.title||'')+'"></label>'+
+  '<label class="field">Soluzione e varianti<textarea name="lines" rows="5" maxlength="4000" placeholder="Una linea per riga, in notazione SAN o UCI">'+esc(draft.lines||'')+'</textarea></label>'+
+  '<p class="footnote">La prima riga è la soluzione principale. Le altre sono continuazioni accettate. Le mosse partono dalla FEN salvata.</p>'+
+  '<label class="field">Commenti<textarea name="comment" rows="4" maxlength="2000">'+esc(draft.comment||'')+'</textarea></label>'+
+  '<p role="status" class="field-error"></p><button class="btn primary" type="submit">Salva posizione</button></form>',(form,values)=>{
+   try{commit({title:values.get('title').trim(),lines:values.get('lines').trim(),comment:values.get('comment').trim()});dialog.close();render();}
+   catch(error){form.querySelector('[role=status]').textContent=error.message;}
+ });
 }
 function goto(hash) {
   if (location.hash==='#'+hash) render();
@@ -869,16 +936,19 @@ let masterController, masterLoading, masterError;
 function masterView() {
   if(masterController)return masterController.show();
   if(!masterLoading&&!masterError) {
-    masterLoading=import('./master.js?v=22').then(({createMaster})=>{
+    masterLoading=import('./master.js?v=23').then(({createMaster})=>{
       const refresh=()=>{if(route()[0]==='master')render();};
       masterController=createMaster({
         esc,select,render,refresh,save,engine:engineStart,state:()=>state,account:()=>account?.id||null,
+        toolbar:(fen,navigation)=>boardToolbar(fen,'master',navigation),
+        form:personalPositionForm, uid, incoming:()=>incomingFen,
+        consumed:()=>{incomingFen=null;}, notify,
         nag:n=>nagText['$'+n]||'$'+n,
         download:(text,name)=>fileDownload(name,new Blob([text],{type:'application/x-chess-pgn'})),
         board:(fen,flipped,selected,last,focused)=>{
           focusedCell=focused;
           return boardMarkup({...decode(fen),flipped,selected:selected?indexOf(selected):null,
-            last:last?[indexOf(last.slice(0,2)),indexOf(last.slice(2,4))]:[]},{play:true});
+            last:last?[indexOf(last.slice(0,2)),indexOf(last.slice(2,4))]:[],fen},{play:true,scope:'master'});
         },
         focus:index=>{
           const next=main.querySelector('[data-index="'+index+'"]');
@@ -921,6 +991,7 @@ function trapLineFrom(nodes,id){
  for(let n=nodes[id].children[0];n!==undefined;n=nodes[n].children[0])ids.push(n);
  return ids;
 }
+function pgnStart(raw){return raw.match(/^\[FEN "([^"]+)"\]/m)?.[1];}
 function trapCurrent(){const nodes=trapTree(filippoTraps[trapIndex].raw);const ids=trapLine||trapLineFrom(nodes,0);return {nodes,ids,moves:ids.map(i=>nodes[i].san)};}
 function trapNotation(nodes,current,action='trap-node',notes=true){
  const seq=(id,num)=>{let out='';for(let n=id,first=true;n!==undefined;n=nodes[n].children[0],first=false){
@@ -937,7 +1008,11 @@ function trapMoves(raw){
  for(const c of s){if(c==='(')depth++;else if(c===')')depth--;else if(!depth)out+=c;}
  return out.replace(/\$\d+/g,'').replace(/\d+\.(?:\.\.)?/g,' ').trim().split(/\s+/).filter(x=>x&&!/^(\*|1-0|0-1|1\/2-1\/2)$/.test(x));
 }
-function trapPosition(moves,ply){
+function trapPosition(moves,ply,start){
+ if(boardTools){
+   const {fen,last}=boardTools.positionAfter(moves,start,ply);
+   return {...decode(fen),fen,uci:last,last:last?[indexOf(last.slice(0,2)),indexOf(last.slice(2,4))]:[],flipped:filippoTraps[trapIndex].critical%2===1};
+ }
  let pos=decode('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w'), last=[];
  for(let i=0;i<ply;i++){
  let san=moves[i].replace(/[+#?!]/g,''),side=pos.turn,cells=pos.cells;
@@ -961,7 +1036,7 @@ function lessonEvalStart(fen){
 function lessonEval(fen){if(lessonEvals[fen]!==undefined)return;if(lsfFen){if(lsfFen!==fen){lsfNext=fen;lsf.postMessage('stop');}return;}lessonEvalStart(fen);}
 function lessonOpen(cfg){lesson={...cfg,step:0,phase:'show',selected:null,wrong:null,tries:0,misses:0,asked:0,correct:false};lessonRender();setTimeout(()=>$('#lesson .lesson-next')?.focus(),30);}
 function lessonClose(){lesson=null;$('#lesson')?.remove();document.body.classList.remove('lesson-open');}
-function lessonPos(n){const moves=lesson.ids.slice(0,n).map(i=>lesson.nodes[i].san);return {...trapPosition(moves,n),flipped:lesson.side==='b'};}
+function lessonPos(n){const moves=lesson.ids.slice(0,n).map(i=>lesson.nodes[i].san);return {...trapPosition(moves,n,lesson.fen),flipped:lesson.side==='b'};}
 function lessonIsMine(k){return k>=lesson.autoUntil&&(k%2===0?'w':'b')===lesson.side;}
 function lessonArrows(list,flipped){
  if(!list.length)return '';
@@ -991,13 +1066,13 @@ function lessonRender(){
    text='<p>'+(mine&&L.correct?'<span class="lesson-ok">Esatto!</span> ':'')+'<b>'+esc(label)+'</b> '+esc(node.comment||(mine?(L.correct?'':'Ecco la mossa della linea.'):'Il '+nameOf(L.step%2===1?'w':'b')+' risponde così.'))+'</p>';}
   foot=act('←','lesson-back','outline lesson-back','aria-label="Indietro"'+(L.step===0?' disabled':''))+act(L.step===N?'Fine':'Continua','lesson-next','lime lesson-next');
  }
- const fen=toFen(pos.cells,pos.turn);if(L.phase!=='ask')lessonEval(fen);
- board=boardMarkup(pos,{play:L.phase==='ask'}).replaceAll('data-action="square" data-square=','data-action="lesson-sq" data-lsq=').replace(/<\/div>$/,lessonArrows(arrows.filter(a=>a.from!==undefined),pos.flipped)+'</div>');
+ const fen=pos.fen||diagramEngineFen(pos.cells,pos.turn);if(L.phase!=='ask')lessonEval(fen);
+ board=boardMarkup(pos,{play:L.phase==='ask',scope:'lesson'}).replaceAll('data-action="square" data-square=','data-action="lesson-sq" data-lsq=').replace(/<\/div>$/,lessonArrows(arrows.filter(a=>a.from!==undefined),boardFlipped('lesson',pos.flipped))+'</div>');
  const progress=Math.round(100*(L.phase==='done'?1:L.step/N));
  box.innerHTML='<div class="lesson-card"><div class="lesson-top"><h2>'+head+'</h2>'+act('✕','lesson-close','link lesson-x','aria-label="Chiudi la lezione"')+'</div>'+
   '<div class="lesson-progress" role="progressbar" aria-valuenow="'+progress+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+progress+'%"></span></div>'+
   '<p class="lesson-eval">Valutazione: <b id="lesson-eval" data-fen="'+esc(fen)+'">'+(L.phase==='ask'?'dopo la tua mossa':lessonEvalText(fen))+'</b></p>'+
-  '<div class="lesson-board">'+board+'</div><div class="lesson-text" aria-live="polite">'+text+'</div><div class="lesson-foot">'+foot+'</div></div>';
+  '<div class="lesson-board">'+board+boardToolbar(pos.fen,'lesson',moveArrows('lesson-back','lesson-next',L.step,N,L.phase==='ask'?L.step:N))+'</div><div class="lesson-text" aria-live="polite">'+text+'</div><div class="lesson-foot">'+foot+'</div></div>';
 }
 function lessonAdvance(){
  const L=lesson,N=L.ids.length;L.correct=false;
@@ -1006,11 +1081,30 @@ function lessonAdvance(){
  else{L.step++;L.phase='show';}
  lessonRender();
 }
+function choosePromotion(moves,done){
+  modal('Promuovi a','<form class="stack"><div class="actions">'+moves.map(move=>
+    '<button class="btn outline" type="submit" name="promote" value="'+move.promotion+'">'+kindNames[move.promotion]+'</button>').join('')+'</div></form>',(form,values)=>{
+    const choice=values.get('promote');
+    if(!moves.some(move=>move.promotion===choice))return;
+    dialog.close();done(choice);
+  });
+}
 function lessonSquare(i){
- const L=lesson,pos=lessonPos(L.step),want=lessonPos(L.step+1).last;
- if(L.selected===null||(pos.cells[i]&&color(pos.cells[i])===pos.turn)){if(pos.cells[i]&&color(pos.cells[i])===pos.turn){L.selected=i;L.wrong=null;}return lessonRender();}
- if(L.selected===want[0]&&i===want[1]){L.step++;L.phase='show';L.correct=L.tries===0;L.selected=null;return lessonRender();}
- L.wrong=i;L.tries++;if(L.tries===1)L.misses++;L.selected=L.tries>=2?want[0]:null;lessonRender();
+ const L=lesson,pos=lessonPos(L.step),want=lessonPos(L.step+1);
+ if(L.selected===null||(pos.cells[i]&&color(pos.cells[i])===pos.turn)){
+   if(pos.cells[i]&&color(pos.cells[i])===pos.turn){L.selected=i;L.wrong=null;}
+   return lessonRender();
+ }
+ const from=L.selected;
+ const moves=coordinateMoves(pos.fen,square(from)).filter(move=>move.to===square(i));
+ const finish=promotion=>{
+   if(lesson!==L)return;
+   if(from===want.last[0]&&i===want.last[1]&&(!want.uci?.[4]||promotion===want.uci[4])){
+     L.step++;L.phase='show';L.correct=L.tries===0;L.selected=null;
+   } else {L.wrong=i;L.tries++;if(L.tries===1)L.misses++;L.selected=L.tries>=2?want.last[0]:null;}
+   lessonRender();
+ };
+ if(moves.length>1)choosePromotion(moves,finish);else finish(moves[0]?.promotion);
 }
 let repIndex=0,repLine=null,repPly=0;
 function repCurrent(){const r=repertoires[repIndex],nodes=trapTree(r.pgn),ids=repLine||trapLineFrom(nodes,0);return {r,nodes,ids,moves:ids.map(i=>nodes[i].san)};}
@@ -1018,22 +1112,22 @@ function repMoveLabel(x){return (x.ply%2===1?(x.ply+1)/2+'.':x.ply/2+'…')+itSa
 function repPage(){
  const {r,nodes,ids,moves}=repCurrent(),cur=repPly?ids[repPly-1]:0,node=nodes[cur];
  let fork=0;while(nodes[fork].children.length===1)fork=nodes[fork].children[0];
- let board,pos=null;try{pos={...trapPosition(moves,repPly),flipped:r.side==='Nero'};board=boardMarkup(pos,{play:false});}catch(e){board='<p>'+esc(e.message)+'</p>';}
+ let board,pos=null;try{pos={...trapPosition(moves,repPly,pgnStart(r.pgn)),flipped:r.side==='Nero'};board=boardMarkup(pos,{play:false});}catch(e){board='<p>'+esc(e.message)+'</p>';}
  const answers='<div class="rep-answers">'+nodes[fork].children.map((c,i)=>'<button type="button" class="btn '+(ids.includes(c)?'primary':'outline')+'" data-action="rep-node" data-node="'+c+'" aria-pressed="'+ids.includes(c)+'">'+esc(repMoveLabel(nodes[c]))+(i===0?' <small>principale</small>':'')+'</button>').join('')+'</div>';
  const note=repPly===0?'Premi ▶ per seguire la linea mossa per mossa, oppure tocca una mossa nell’elenco.':node.comment||'Mossa naturale: continua con ▶.';
  return '<div class="page-head"><div><h1>Repertorio d’apertura</h1><p>Un repertorio è l’insieme delle aperture che giochi sempre. Studiane una alla volta: prima la linea principale, poi una risposta del Nero per volta. Quando una linea ti viene naturale, passa alla successiva.</p></div></div>'+
   '<div class="rep-tabs">'+['Bianco','Nero'].map(side=>'<div class="rep-group"><span>Col '+side+'</span><div class="tablist" aria-label="Aperture col '+side+'">'+repertoires.map((x,i)=>x.side===side?act(x.title,'rep-pick','outline','data-rep="'+i+'" aria-pressed="'+(i===repIndex)+'"'):'').join('')+'</div></div>').join('')+'</div>'+
   '<section class="card panel rep-intro"><h2>'+esc(r.title)+' <span class="rep-moves">'+esc(r.against)+'</span></h2><p>'+esc(r.when)+'</p><h3>Il piano in breve</h3><ul>'+r.plans.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>'+
-  '<div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('rep-prev','rep-next',repPly,moves.length)+'</section>'+
+  '<div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+boardToolbar(pos?.fen,'repertorio',moveArrows('rep-prev','rep-next',repPly,moves.length))+'</section>'+
   '<section class="card panel"><h2>Le risposte del '+(r.side==='Nero'?'Bianco':'Nero')+'</h2><p class="muted small">Dopo '+esc(moves.slice(0,nodes[fork].ply).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'.':'')+itSan(m)).join(' '))+'</p>'+answers+'<div class="actions">'+act('Lezione guidata su questa linea','lesson-rep','lime','','play')+'</div>'+
   '<div class="info-box rep-note">'+(repPly?'<b>'+esc(repMoveLabel(node))+'</b> ':'')+esc(note)+'</div>'+
-  '<h3 class="notation-title">Tutta la linea</h3>'+trapNotation(nodes,cur,'rep-node',false)+(pos?analysisBox(pos.cells,pos.turn):'')+'</section></div>';
+  '<h3 class="notation-title">Tutta la linea</h3>'+trapNotation(nodes,cur,'rep-node',false)+(pos?analysisBox(pos):'')+'</section></div>';
 }
 function trapPage(){
  const g=filippoTraps[trapIndex],main=trapMoves(g.raw),cur=trapCurrent(),moves=cur.moves,critical=Math.min(g.critical,main.length-1);let board,shown=null;
  const at=trapPly===critical&&!trapSolved;
- try{const pos=trapPosition(moves,trapPly);shown=pos;board=boardMarkup({...pos,selected:trapSelected,wrong:trapWrong},{play:at}).replace(/data-action="square"/g,'data-action="trap-square"').replace(/data-square=/g,'data-trap-square=');if(at)board=board.replace(/tabindex="-1"/g,'tabindex="0"');}catch(e){board='<p>'+esc(e.message)+'</p>';}
- return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / '+filippoTraps.length+'</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical)+'<div class="actions">'+act('Lezione guidata','lesson-trap','lime','','play')+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2>'+(trapSolved?'':'<p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+itSan(m)).join(' '))+'</p>')+(at?'<h3>Come ne approfitti?</h3><p>Tocca il pezzo e poi la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(itSan(main[critical]))+'</p><h3 class="notation-title">Partita e varianti</h3><p class="muted small">Tocca una mossa per vedere la posizione. Le varianti sono fra parentesi.</p>'+trapNotation(cur.nodes,cur.ids[trapPly-1])+(shown?analysisBox(shown.cells,shown.turn):'')+'<details><summary>PGN originale</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
+ try{const pos=trapPosition(moves,trapPly,pgnStart(g.raw));shown=pos;board=boardMarkup({...pos,selected:trapSelected,wrong:trapWrong},{play:at}).replace(/data-action="square"/g,'data-action="trap-square"').replace(/data-square=/g,'data-trap-square=');if(at)board=board.replace(/tabindex="-1"/g,'tabindex="0"');}catch(e){board='<p>'+esc(e.message)+'</p>';}
+ return '<div class="page-head"><div><h1>Le trappole di Filippo</h1><p>Risolte: '+new Set((state.trapAttempts||[]).filter(x=>x.outcome==='solved').map(x=>x.trap)).size+' / '+filippoTraps.length+'</p><p>Situazioni tratte dalla mia esperienza scacchistica. Riconosci gli errori in apertura e sfruttali al momento opportuno.</p></div></div><div class="card panel"><label class="field">Scegli una trappola<select id="trap-select">'+filippoTraps.map((t,i)=>'<option value="'+i+'" '+(i===trapIndex?'selected':'')+'>'+ (i+1)+'. '+esc(t.title)+'</option>').join('')+'</select></label></div><div class="detail-grid" style="margin-top:15px"><section class="card board-card">'+board+boardToolbar(shown?.fen,'trappole',moveArrows('trap-prev','trap-next',trapPly,moves.length,trapSolved?moves.length:critical))+'<div class="actions">'+act('Lezione guidata','lesson-trap','lime','','play')+act('Vai alla sfida','trap-challenge')+'</div></section><section class="card panel"><h2>'+esc(g.title)+'</h2>'+(trapSolved?'':'<p>'+esc(moves.slice(0,trapPly).map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+itSan(m)).join(' '))+'</p>')+(at?'<h3>Come ne approfitti?</h3><p>Trascina il pezzo oppure tocca il pezzo e la casa di arrivo.</p><div class="actions">'+act('Mostra soluzione','trap-reveal')+'</div><p class="info-box">'+esc(trapFeedback||'Tocca a te.')+'</p>':trapSolved?'<p class="info-box good">Soluzione: '+esc(itSan(main[critical]))+'</p><h3 class="notation-title">Partita e varianti</h3><p class="muted small">Tocca una mossa per vedere la posizione. Le varianti sono fra parentesi.</p>'+trapNotation(cur.nodes,cur.ids[trapPly-1])+(shown?analysisBox(shown):'')+'<details><summary>PGN originale</summary><pre style="white-space:pre-wrap">'+esc(g.raw)+'</pre></details>':'<p class="muted">Riproduci le mosse fino alla posizione critica.</p>')+'</section></div>';
 }
 
 function metric(label,glyph,tone,value,suffix,sub,bar) {
@@ -1159,10 +1253,7 @@ function replay(plies, refresh=true) {
   const e=session.exercise;
   const initial=initialFor(e.item);
   Object.assign(e,initial);
-  for (const code of e.item.moves.slice(0,plies)) {
-    e.last=apply(e.cells,code);
-    e.turn=other(e.turn);
-  }
+  for (const code of e.item.moves.slice(0,plies)) movePosition(e,code);
   e.replay=plies;
   if(refresh)render();
 }
@@ -1172,7 +1263,7 @@ function modeMenu(chosen) {
   return frame('Allenamento','Tocca una modalità per iniziare.')+
     '<div class="mode-grid">'+['path','practice','daily','blitz','threat','review'].map(modeCard).join('')+'</div>'+
     panel('Percorso per tema','Allenati su un solo argomento, riprendendo da dove eri arrivato.','<div class="tag-row">'+Object.entries(topics).map(([key,label])=>act(label,'start',key==='all'?'primary':'outline','data-mode="path" data-topic="'+key+'"')).join('')+'</div>'+
-    '<p class="footnote">Tocca un pezzo, poi la casa di arrivo. Nelle sequenze l’avversario risponde automaticamente. I tentativi, i tempi e gli indizi vengono registrati sul dispositivo.</p>');
+    '<p class="footnote">Trascina un pezzo oppure tocca il pezzo e la casa di arrivo. Nelle sequenze l’avversario risponde automaticamente. I tentativi, i tempi e gli indizi vengono registrati sul dispositivo.</p>');
 }
 function workout(chosen) {
   if(chosen!=='sessione'||!session)return modeMenu(chosen);
@@ -1198,7 +1289,7 @@ function workout(chosen) {
     '<div class="detail-grid">'+boardCard(p,e,!e.done)+'<section class="card panel"><div class="detail-tags">'+pill(topics[p.cat])+pill(p.level,p.level.toLowerCase())+'</div><h2>'+esc(p.title)+'</h2>'+promotion+
     '<div id="exercise-status" tabindex="-1" role="status" class="info-box '+e.tone+'" '+(!e.feedback?'hidden':'')+'>'+esc(e.feedback)+'</div>'+
     (e.trial?'<div class="actions">'+act('Torna alla posizione','retry','primary','','repeat')+'</div>':'')+
-    (e.done?'<div class="info-box"><b>'+esc(p.san)+'</b>'+esc(p.lesson)+'</div><div class="actions">'+act(e.replay<0||e.replay===p.moves.length?'Rivedi la linea':'Passo successivo','replay','outline','','repeat')+act(session.step+1===session.queue.length?'Riepilogo':'Prossima posizione','next','primary')+'</div>'+analysisBox(e.cells,e.turn):
+    (e.done?'<div class="info-box"><b>'+esc(p.san)+'</b>'+esc(p.lesson)+'</div><div class="actions">'+act(e.replay<0||e.replay===p.moves.length?'Rivedi la linea':'Passo successivo','replay','outline','','repeat')+act(session.step+1===session.queue.length?'Riepilogo':'Prossima posizione','next','primary')+'</div>'+analysisBox(e):
     !e.trial?'<div class="actions">'+act('Indizio'+(e.hints?' '+Math.min(e.hints,2)+'/2':''),'hint','outline',e.hints>=2?'disabled':'','bulb')+act('Mostra soluzione','reveal','outline')+'</div>':'')+'</section></div>';
   return frame(mode.name,count,'<a class="btn outline" href="#allenamento">Esci dalla sessione</a>')+body;
 }
@@ -1214,9 +1305,11 @@ function chooseSquare(i) {
     e.selected=i;
     e.wrong=null;
   } else if (selected!==null) {
-    if (!playable(e.cells,e.turn,selected,i)) {
+    const legal=boardTools?legalDestinations(e,square(selected)).includes(square(i)):playable(e.cells,e.turn,selected,i);
+    if (!legal) {
       e.errors++;
       e.wrong=i;
+      e.selected=null;
       e.feedback='Mossa illegale. Controlla il percorso del pezzo e la sicurezza del re.';
       e.tone='bad';
     } else if (e.cells[selected].toLowerCase()==='p'&&[0,7].includes(rowOf(i))) {
@@ -1232,8 +1325,18 @@ function chooseSquare(i) {
   boardFocus();
 }
 function movePosition(e,move) {
-  e.last=apply(e.cells,move);
-  e.turn=other(e.turn);
+  const from=indexOf(move.slice(0,2)),to=indexOf(move.slice(2,4)),piece=e.cells[from];
+  if(e.fen&&boardTools){
+    const game=boardTools.chessAt(e.fen);
+    if(!boardTools.playUci(game,move))throw Error('Mossa non valida: '+move);
+    e.fen=game.fen();
+    Object.assign(e,decode(e.fen));
+  } else {
+    uciApply(e.cells,move);
+    e.turn=other(e.turn);
+  }
+  e.ep=piece?.toLowerCase()==='p'&&Math.abs(to-from)===16?square((to+from)/2):'-';
+  e.last=[from,to];
 }
 function sendMove(code) {
   const e=session.exercise;
@@ -1247,7 +1350,7 @@ function sendMove(code) {
     e.feedback=example?example[1]:'Mossa legale. Cerca l’idea richiesta dalla consegna.';
     e.tone='bad';
     if (example) {
-      e.trial={cells:[...e.cells],turn:e.turn,last:e.last};
+      e.trial={cells:[...e.cells],turn:e.turn,last:e.last,fen:e.fen,ep:e.ep};
       [code,...example[0]].forEach(move=>movePosition(e,move));
       render();
       $('[data-action="retry"]')?.focus({preventScroll:true});
@@ -1331,7 +1434,7 @@ function positionPage(id) {
   for (const move of item.moves.slice(0,onePreview.plies)) movePosition(source,move);
   const solution='<div class="actions">'+act(onePreview.show?'Nascondi soluzione':'Mostra soluzione','detail-solution','outline')+act(onePreview.hints?'Nascondi indizi':'Mostra indizi','detail-hint','outline','','bulb')+'</div>'+
     (onePreview.hints?'<ol class="info-box" style="padding-left:29px">'+item.hints.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ol>':'')+
-    (onePreview.show?'<div class="info-box"><b>'+esc(item.san)+'</b>'+ (item.threat?'<p>'+esc(item.threat.idea)+'</p>':'')+'<p>'+esc(item.lesson)+'</p></div><div class="actions">'+act(onePreview.plies>=item.moves.length?'Riparti dalla posizione':'Avanza nella soluzione','detail-next','outline','','repeat')+'</div>'+analysisBox(source.cells,source.turn):'');
+    (onePreview.show?'<div class="info-box"><b>'+esc(item.san)+'</b>'+ (item.threat?'<p>'+esc(item.threat.idea)+'</p>':'')+'<p>'+esc(item.lesson)+'</p></div><div class="actions">'+act(onePreview.plies>=item.moves.length?'Riparti dalla posizione':'Avanza nella soluzione','detail-next','outline','','repeat')+'</div>'+analysisBox(source):'');
   return frame(item.title,'Posizione '+number(item.number)+' di 31 · '+themeName(item),'<a class="btn outline" href="#posizioni">Tutte le posizioni</a>')+
     '<div class="detail-grid">'+boardCard(item,source)+'<div class="stack"><section class="card panel"><div class="detail-tags">'+pill(topics[item.cat])+pill(item.level,item.level.toLowerCase())+pill(p.status,p.tone)+'</div><h2>Consegna</h2><p>'+esc(item.ask)+'</p>'+solution+
     '<div class="actions">'+act('Gioca la posizione','start','primary','data-mode="single" data-id="'+id+'"','play')+act('Annota una correzione','new-note','outline','data-position="'+id+'"','lab')+'</div></section>'+
@@ -1401,7 +1504,7 @@ function modal(title,html,onSubmit) {
   dialog.innerHTML='<section class="dialog-body"><div class="dialog-head"><h2 id="dialog-title">'+esc(title)+'</h2><button class="icon-btn" data-action="close" aria-label="Chiudi">'+icon('close')+'</button></div>'+html+'</section>';
   dialog.setAttribute('aria-labelledby','dialog-title');
   const form=$('form',dialog);
-  if(form)form.addEventListener('submit',event=>{event.preventDefault();onSubmit(form,new FormData(form));});
+  if(form)form.addEventListener('submit',event=>{event.preventDefault();const values=new FormData(form);const submitter=event.submitter;if(submitter?.name)values.append(submitter.name,submitter.value);onSubmit(form,values);});
   if(!dialog.open)dialog.showModal();
 }
 function noteForm(position='',id='') {
@@ -1521,8 +1624,16 @@ function importBackup(file) {
     state.attempts=merge(state.attempts,parsed.attempts);
     state.versions=merge(state.versions,parsed.versions);
     if(Array.isArray(parsed.masterAttempts)){
-      const imported=parsed.masterAttempts.filter(a=>a&&text(a.id)&&text(a.card)&&/^(veresov|alekhine|chigorin)\|/.test(a.card)&&time(a.at)&&time(a.due)&&nonnegative(a.streak)&&['good','error','retry','reveal'].includes(a.outcome));
+      const imported=parsed.masterAttempts.filter(a=>a&&text(a.id)&&text(a.card)&&/^(veresov|alekhine|chigorin|personal)\|/.test(a.card)&&time(a.at)&&time(a.due)&&nonnegative(a.streak)&&['good','error','retry','reveal'].includes(a.outcome));
       state.masterAttempts=merge(state.masterAttempts||[],imported);
+    }
+    if(Array.isArray(parsed.masterPersonal)&&boardTools){
+      const imported=parsed.masterPersonal.filter(item=>{
+        if(!item||!time(item.at)||!['id','title','fen','lines','comment'].every(key=>text(item[key])))return false;
+        if(!item.title.trim()||item.title.length>96||item.lines.length>4000||item.comment.length>2000)return false;
+        try{return Boolean(boardTools.checkedFen(item.fen));}catch{return false;}
+      });
+      state.masterPersonal=mergeCloud(state,{masterPersonal:imported}).masterPersonal;
     }
     const notes=new Map(state.notes.map(n=>[n.id,n]));
     for(const note of parsed.notes) {
@@ -1595,6 +1706,15 @@ const actions = {
   menu:()=>{const open=$('#sidebar').classList.toggle('open');$('[data-action="menu"]').setAttribute('aria-expanded',open);if(open)$('#sidebar a')?.focus();}
 };
 Object.assign(actions,{
+  'fen-import':importFenForm,
+  'fen-copy':async b=>{
+    const fen=b.dataset.fen;if(!fen)return;
+    try{await navigator.clipboard.writeText(fen);notify('FEN copiata.');}
+    catch{modal('FEN della posizione','<label class="field">Seleziona e copia<textarea readonly rows="3">'+esc(fen)+'</textarea></label>');$('textarea',dialog).select();}
+  },
+  'fen-flip':b=>{const key=b.dataset.scope;orientations.set(key,!orientations.get(key));if(key==='lesson')lessonRender();else render();
+    $('[data-action="fen-flip"][data-scope="'+key+'"]')?.focus({preventScroll:true});},
+  'fen-hints':()=>{state.masterLegalHints=state.masterLegalHints===false;save();render();$('[data-action="fen-hints"]')?.focus({preventScroll:true});},
  'cloud-account':accountDialog,
  'cloud-signup':()=>authSubmit($('form',dialog),true),
  'cloud-sync':async()=>{await syncCloud();accountDialog();},
@@ -1610,8 +1730,8 @@ Object.assign(actions,{
  'lesson-reveal':()=>{lesson.step++;lesson.phase='show';lesson.correct=false;lesson.selected=null;if(lesson.tries===0)lesson.misses++;lessonRender();},
  'lesson-restart':()=>lessonOpen({...lesson}),
  'lesson-close':()=>lessonClose(),
- 'lesson-rep':()=>{const {r,nodes,ids}=repCurrent();let fork=0;while(nodes[fork].children.length===1)fork=nodes[fork].children[0];const branch=ids[nodes[fork].ply];lessonOpen({title:r.title+': '+repMoveLabel(nodes[branch]),intro:'Segui la linea mossa per mossa. Le mosse del '+r.side+' le giochi tu: tocca il pezzo e poi la casa.',nodes,ids,side:r.side==='Nero'?'b':'w',autoUntil:0});},
- 'lesson-trap':()=>{const g=filippoTraps[trapIndex],nodes=trapTree(g.raw),ids=trapLineFrom(nodes,0);lessonOpen({title:g.title,intro:'La partita scorre da sola fino al momento chiave. Da lì tocca a te: trova la mossa giusta.',nodes,ids,side:g.critical%2===0?'w':'b',autoUntil:g.critical});},
+ 'lesson-rep':()=>{const {r,nodes,ids}=repCurrent();let fork=0;while(nodes[fork].children.length===1)fork=nodes[fork].children[0];const branch=ids[nodes[fork].ply];lessonOpen({title:r.title+': '+repMoveLabel(nodes[branch]),intro:'Segui la linea mossa per mossa. Le mosse del '+r.side+' le giochi tu: tocca il pezzo e poi la casa.',nodes,ids,fen:pgnStart(r.pgn),side:r.side==='Nero'?'b':'w',autoUntil:0});},
+ 'lesson-trap':()=>{const g=filippoTraps[trapIndex],nodes=trapTree(g.raw),ids=trapLineFrom(nodes,0);lessonOpen({title:g.title,intro:'La partita scorre da sola fino al momento chiave. Da lì tocca a te: trova la mossa giusta.',nodes,ids,fen:pgnStart(g.raw),side:g.critical%2===0?'w':'b',autoUntil:g.critical});},
  'rep-pick':b=>{repIndex=Number(b.dataset.rep);repLine=null;repPly=0;render();},
  'rep-node':b=>{const nodes=trapTree(repertoires[repIndex].pgn),id=Number(b.dataset.node);repLine=trapLineFrom(nodes,id);repPly=nodes[id].ply;render();$('.notation .mv.on')?.focus({preventScroll:true});},
  'rep-prev':()=>{if(repPly>0){repPly--;render();$('[data-action="rep-prev"]:not([disabled])')?.focus({preventScroll:true});}},
@@ -1621,7 +1741,26 @@ Object.assign(actions,{
  'trap-next':()=>{trapSelected=trapWrong=null;const g=filippoTraps[trapIndex],n=trapCurrent().moves.length;if(!trapSolved&&trapPly>=g.critical)return;trapPly=Math.min(n,trapPly+1);render();},
  'trap-challenge':()=>{trapSelected=trapWrong=null;trapLine=null;const g=filippoTraps[trapIndex];trapPly=Math.min(g.critical,trapMoves(g.raw).length-1);trapSolved=false;trapFeedback='';render();},
  'trap-reveal':()=>{trapSelected=trapWrong=null;if(!trapSolved)recordTrap('revealed');trapSolved=true;render();},
- 'trap-square':b=>{const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=g.critical;if(trapSolved||trapPly!==critical)return;const pos=trapPosition(moves,critical),i=Number(b.dataset.trapSquare),piece=pos.cells[i];trapWrong=null;if(piece&&color(piece)===pos.turn){trapSelected=trapSelected===i?null:i;trapFeedback='';render();return;}if(trapSelected===null){trapFeedback='Seleziona prima un pezzo.';render();return;}const expected=trapPosition(moves,critical+1).last;const from=trapSelected;trapSelected=null;if(from===expected[0]&&i===expected[1]){trapSolved=true;trapPly++;recordTrap('solved');trapFeedback='Mossa corretta!';}else{trapWrong=i;trapFeedback=playable(pos.cells,pos.turn,from,i)?'Non è la mossa della raccolta. Riprova.':'Mossa non legale. Riprova.';}render();}
+ 'trap-square':b=>{
+   const g=filippoTraps[trapIndex],moves=trapMoves(g.raw),critical=g.critical;
+   if(trapSolved||trapPly!==critical)return;
+   const start=pgnStart(g.raw),pos=trapPosition(moves,critical,start),i=Number(b.dataset.trapSquare),piece=pos.cells[i];
+   trapWrong=null;
+   if(piece&&color(piece)===pos.turn){trapSelected=trapSelected===i?null:i;trapFeedback='';render();return;}
+   if(trapSelected===null){trapFeedback='Seleziona prima un pezzo.';render();return;}
+   const expected=trapPosition(moves,critical+1,start),from=trapSelected;
+   const proposals=coordinateMoves(pos.fen,square(from)).filter(move=>move.to===square(i));
+   const finish=promotion=>{
+     trapSelected=null;
+     if(from===expected.last[0]&&i===expected.last[1]&&(!expected.uci?.[4]||promotion===expected.uci[4])){
+       trapSolved=true;trapPly++;recordTrap('solved');trapFeedback='Mossa corretta!';
+     }else{
+       trapWrong=i;trapFeedback=legalDestinations(pos,square(from)).includes(square(i))?'Non è la mossa della raccolta. Riprova.':'Mossa non legale. Riprova.';
+     }
+     render();
+   };
+   if(proposals.length>1)choosePromotion(proposals,finish);else finish(proposals[0]?.promotion);
+ }
 });
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
 document.addEventListener('click',event=>{
@@ -1662,7 +1801,7 @@ document.addEventListener('keydown',event=>{
   const offset={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key];
   if(!b||!offset)return;
   const i=Number(b.dataset.square);
-  const direction=session.exercise.flipped?-1:1;
+  const direction=b.closest('.chessboard').dataset.flipped==='true'?-1:1;
   const x=fileOf(i)+offset[0]*direction,y=rowOf(i)+offset[1]*direction;
   if(x<0||x>7||y<0||y>7)return;
   event.preventDefault();
@@ -1673,6 +1812,7 @@ document.addEventListener('keydown',event=>{
   next.focus();
 });
 window.addEventListener('hashchange',()=>{
+  receiveFen();
   if(location.hash!=='#allenamento/sessione'&&session)leaveExercise();
   $('#sidebar').classList.remove('open');
   $('[data-action="menu"]').setAttribute('aria-expanded',false);
@@ -1691,7 +1831,28 @@ setInterval(()=>{
 },200);
 if(navigator.serviceWorker&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 if(location.protocol==='file:')$('[data-action="offline"]').hidden=true;
+receiveFen();
 render();
+if(location.protocol!=='file:')import('./board-tools.js?v=23').then(module=>{
+ boardTools=module;
+ module.installDrag(document,{
+  legal:(board,from)=>{
+   if(board.dataset.fen)return coordinateMoves(board.dataset.fen,from).map(move=>move.to);
+   return session?.exercise?legalDestinations(session.exercise,from):[];
+  },
+  drop:(board,source,target)=>{
+   if(target.hasAttribute('data-drag'))return;
+   const scope=board.dataset.scope,from=source.dataset.coordinate,to=target.dataset.coordinate;
+   const indices=[indexOf(from),indexOf(to)];
+   if(scope==='master'){masterController?.drop(...indices);return;}
+   if(scope==='allenamento'){if(session?.exercise)session.exercise.selected=indices[0];focusedCell=indices[1];chooseSquare(indices[1]);return;}
+   if(scope==='lesson'&&lesson){lesson.selected=indices[0];lessonSquare(indices[1]);return;}
+   if(scope==='trappole'){trapSelected=indices[0];actions['trap-square'](target);return;}
+  }
+ });
+ if(lesson)lessonRender();
+ render();
+}).catch(()=>{});
 initCloud();
 </script>
 </body>
