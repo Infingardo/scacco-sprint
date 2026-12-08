@@ -1,4 +1,4 @@
-const CACHE = 'scacco-sprint-v22';
+const CACHE = 'scacco-sprint-v22-r2';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
   './master.css', './master.js?v=22', './master-data.json', './vendor/chess.js',
@@ -9,7 +9,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(path => new Request(path,{cache:'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

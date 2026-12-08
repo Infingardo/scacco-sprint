@@ -9,6 +9,11 @@
     ],
     "news": [
       {
+        "source": "Lichess Masters · interrogazione della posizione",
+        "url": "https://explorer.lichess.ovh/masters?play=d2d4,d7d5,b1c3,g8f6,c1g5&since=2024",
+        "text": "Lichess Masters, consultato l’8 dicembre 2026. Posizione dopo 3.Ag5, filtro dal 2024: 124 partite. Le risposte più frequenti sono …Cbd7 (48) e …h6 (25). …c6 compare 11 volte e manca a questo bivio nell’archivio. È una priorità di studio."
+      },
+      {
         "source": "Partita Dimitrov–Xu",
         "url": "https://luftchess.com/chess-openings/richter-veresov-attack/game/bmI956uk/7grUdHg2",
         "text": "Dopo 3…Cbd7 il tuo PGN gioca 4.e3. Dimitrov ha giocato 4.Cf3, poi Af4 e Dd3 prima di e4. È un confronto pratico con il tuo ordine di mosse."
@@ -35,6 +40,11 @@
     ],
     "news": [
       {
+        "source": "Lichess Masters · interrogazione della posizione",
+        "url": "https://explorer.lichess.ovh/masters?play=e2e4,g8f6,e4e5,f6d5,d2d4,d7d6,g1f3&since=2024",
+        "text": "Lichess Masters, consultato l’8 dicembre 2026. Dopo 4.Cf3, filtro dal 2024: 231 partite. …dxe5 compare 136 volte, …g6 51 e …Ag4 25. È la prima lacuna da coprire nel PGN teorico."
+      },
+      {
         "source": "Lichess · Alekhine",
         "url": "https://lichess.org/opening/Alekhine_Defense",
         "text": "Nel tuo PGN 2.Cc3 d5 3.e5 è seguito da …Ce4. La verifica locale propone di confrontarlo con …d4. Anche 3…b5 è già nel tuo archivio dopo 2.e5 Cd5 3.d4."
@@ -55,6 +65,11 @@
       }
     ],
     "news": [
+      {
+        "source": "Lichess Masters · interrogazione della posizione",
+        "url": "https://explorer.lichess.ovh/masters?play=d2d4,d7d5,c2c4,b8c6,g1f3,c8g4,c4d5,g4f3,g2f3,d8d5,e2e3,e7e5,b1c3,f8b4,c1d2,b4c3,b2c3&since=2024",
+        "text": "Lichess Masters, consultato l’8 dicembre 2026. Dopo 9.bxc3, filtro dal 2024: 23 partite. …Dd6 compare 19 volte, …Cf6 una. Stockfish 19 a profondità 20 dà +0,77 contro +1,21 per il Bianco. Studia prima …Dd6, mantenendo …Cf6 come scelta d’archivio da riesaminare."
+      },
       {
         "source": "The Week in Chess · Grand Swiss 2025",
         "url": "https://theweekinchess.com/chessnews/events/fide-grand-swiss-tournament-2025",
