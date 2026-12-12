@@ -655,6 +655,7 @@ const baseVersions = [
   {id:'originale',title:'App originale',date:'',changes:['31 posizioni con mosse sulla scacchiera, indizi, spiegazioni e risposte automatiche.','Percorso, Allenamento 5′, Sfida del giorno, Blitz 30″, Cosa minaccia? e Ripasso.','Ripasso dopo un errore o una soluzione vista. Progressi in locale.']},
   {id:'site-v1',title:'Site · v1.0',date:'2026-11-29',changes:['Catalogo filtrabile, schede e storico di tempi ed esiti.','Ripasso adattivo con priorità e intervalli crescenti dopo le risposte corrette.','Laboratorio separato, registro versioni e backup JSON.','Copia HTML autonoma per l’uso offline.']},
   {id:'site-v2.2',title:'Site · v2.2 Master',date:'2026-12-08',changes:['Repertorio agonistico con posizioni condivise dalle trasposizioni.','PGN, allenamento avanzato e ripasso con progressi sincronizzati.']},
+  {id:'site-v2.4',title:'Site · v2.4 Lichess Cloud',date:'2026-12-12',changes:['Master mostra fino a tre varianti dal cloud con profondità e valutazione per il Bianco. Attivazione facoltativa per la sessione.']},
   {id:'site-v2.3',title:'Site · v2.3 Scacchiere e FEN',date:'2026-12-08',changes:['Trascinamento dei pezzi e strumenti FEN sulle scacchiere.','Integrazione con FEN Explorer e posizioni personali in Master.']},
 ];
 const storeKey = 'scacco-sprint-lab-state-v1';
@@ -936,7 +937,7 @@ let masterController, masterLoading, masterError;
 function masterView() {
   if(masterController)return masterController.show();
   if(!masterLoading&&!masterError) {
-    masterLoading=import('./master.js?v=23').then(({createMaster})=>{
+    masterLoading=import('./master.js?v=24').then(({createMaster})=>{
       const refresh=()=>{if(route()[0]==='master')render();};
       masterController=createMaster({
         esc,select,render,refresh,save,engine:engineStart,state:()=>state,account:()=>account?.id||null,

@@ -290,6 +290,70 @@ export function createMaster(ui) {
       return '<li><b>'+esc(prefix+' '+score)+'</b> · profondità '+row.depth+' · '+(row.archived?'archivio':'candidata del motore')+'<br><small>'+esc(pv)+'</small></li>';
     }).join('')+'</ul>';
   }
+  let cloudOn=false, timer, busy=false, resume=0;
+  const archive=new Map();
+  function cloudPanel(fen) {
+    clearTimeout(timer);
+    if(cloudOn) timer=setTimeout(readCloud,450);
+    return '<div style="margin-top:12px;text-align:left;overflow-wrap:anywhere">'+
+      button(cloudOn?'Disattiva Lichess Cloud':'Attiva Lichess Cloud','cloud','aria-pressed="'+cloudOn+'"')+
+      (cloudOn?'<div id="master-cloud" role="status" data-fen="'+esc(fen)+'">Ricerca in corso…</div>':
+        '<small style="display:block">Se attivo, invia la FEN a Lichess dopo ogni mossa.</small>')+'</div>';
+  }
+  function cloudLines(fen,data) {
+    const lines=[];
+    for(const pv of (data.pvs||[]).slice(0,3)) {
+      if(typeof pv.moves!=='string') continue;
+      const score=Number.isInteger(pv.mate)?'Matto '+(pv.mate>0?'+':'')+pv.mate:
+        Number.isFinite(pv.cp)?(pv.cp>0?'+':'')+(pv.cp/100).toFixed(2).replace('.',','):null;
+      if(!score) continue;
+      const pos=makeChess(fen), moves=[];
+      for(const u of pv.moves.trim().split(/\s+/).slice(0,10)) {
+        const n=pos.fen().split(' ')[5], white=pos.turn()==='w';
+        const m=play(pos,u);
+        if(!m) break;
+        moves.push((white?n+'. ':moves.length?'':n+'… ')+italian(m.san));
+      }
+      if(moves.length) lines.push('<div style="margin-top:6px"><b>'+esc(score)+'</b> · '+esc(moves.join(' '))+'</div>');
+    }
+    if(!lines.length) throw Error();
+    return '<p><b>Lichess Cloud</b> · profondità '+(Number.isInteger(data.depth)?data.depth:'–')+' · valori per il Bianco</p>'+lines.join('');
+  }
+  async function readCloud() {
+    const box=document.getElementById('master-cloud');
+    if(!box||!cloudOn) return;
+    const fen=box.dataset.fen, key=fen.split(' ').slice(0,4).join(' ');
+    const local=' Usa «Analizza con Stockfish» per il calcolo locale.';
+    if(archive.has(key)) {
+      const hit=archive.get(key);
+      box.innerHTML=hit?cloudLines(fen,hit):'Posizione assente dal cloud.'+local;
+      return;
+    }
+    if(!navigator.onLine){box.textContent='Sei offline.'+local;return;}
+    if(busy||Date.now()<resume) {
+      if(resume-Date.now()>1500) box.textContent='Limite Lichess raggiunto. Nuovo tentativo automatico tra circa un minuto.'+local;
+      timer=setTimeout(readCloud,Math.max(500,resume-Date.now()));return;
+    }
+    busy=true;
+    const controller=new AbortController(), limit=setTimeout(()=>controller.abort(),9000);
+    try {
+      const r=await fetch('https://lichess.org/api/cloud-eval?fen='+encodeURIComponent(fen)+'&multiPv=3',
+        {signal:controller.signal,referrerPolicy:'no-referrer'});
+      if(r.status===429) {
+        resume=Date.now()+Math.max(60,Number(r.headers.get('Retry-After'))||60)*1000;
+        if(box.isConnected) timer=setTimeout(readCloud,10);
+        return;
+      }
+      if(!r.ok&&r.status!==404) throw Error();
+      const data=r.ok?await r.json():null;
+      const html=data?cloudLines(fen,data):'Posizione assente dal cloud.'+local;
+      if(archive.size>=200) archive.delete(archive.keys().next().value);
+      archive.set(key,data);
+      if(box.isConnected) box.innerHTML=html;
+    } catch {
+      if(box.isConnected) box.textContent='Cloud non disponibile.'+local;
+    } finally {clearTimeout(limit);busy=false;resume=Math.max(resume,Date.now()+700);}
+  }
   function show() {
     if (!data) {
       if(!pending&&!failure) {
@@ -332,7 +396,7 @@ export function createMaster(ui) {
         a.candidates.filter(row=>row.archived&&row.uci!==a.original&&row.loss>=65).map(row=>'<br><span class="master-status red">Da rivedere</span> '+esc(italian(row.san))+' · '+row.loss+' centipawn di svantaggio rispetto alla migliore trovata.').join('')+'</p>').join('')+
         (repo.news||[]).map(news=>'<p>'+esc(news.text)+' <a href="'+esc(news.url)+'" target="_blank" rel="noopener noreferrer">'+esc(news.source)+'</a></p>').join('')+'</section>':'')+
       '<div class="master-layout"><section class="card board-card"><div class="board-head">Muove il '+side+'<span>'+f.split(' ')[5]+'.</span></div>'+markup+
-      ui.toolbar(f,navigation)+
+      ui.toolbar(f,navigation)+(!playing?cloudPanel(f):'')+
       (promotion?'<div class="master-tools">'+['q','r','b','n'].map((piece,i)=>button(['Donna','Torre','Alfiere','Cavallo'][i],'promotion','data-piece="'+piece+'"')).join('')+'</div>':'')+
       '<p role="status">'+esc(notice)+'</p>'+(practice&&!practice.personal?'<div class="master-tools">'+button(practice.done?'Nuova posizione':'Riparti','start')+(playing?button('Mostra continuazioni','reveal'):'')+'</div>':'')+'</section>'+
       '<section class="card panel"><h2>'+esc(chapter?.title || item?.name || anchor?.name || 'Varianti')+'</h2>'+
@@ -400,6 +464,7 @@ export function createMaster(ui) {
       case 'center': treeRoot=current();break;
       case 'reveal': record('reveal'); practice.done=true;notice='Aggiunta al ripasso.';break;
       case 'start': start(mode==='candidate'&&practice?.done?null:anchor);break;
+      case 'cloud': cloudOn=!cloudOn;render();return;
       case 'engine': engine(game.fen());return;
       case 'export': {
         const text=chapter?.origin.pgn || (chapter?(chapter.origin.raw||personalPgn({fen:chapter.root,title:chapter.title,lines:'',comment:''})):book().chapters.map(item=>item.pgn).join('\n\n'));
