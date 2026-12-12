@@ -1,0 +1,8 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Scacco Sprint · Lichess</title><p id="msg">Ritorna a Scacco Sprint.</p><script>
+const params=new URLSearchParams(location.search);
+history.replaceState(null,'',location.pathname);
+if(window.opener){
+ window.opener.postMessage({type:'sprint-lichess',state:params.get('state'),code:params.get('code')},location.origin);
+ window.close();
+}
+</script></html>

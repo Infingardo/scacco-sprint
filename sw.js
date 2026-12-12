@@ -1,7 +1,7 @@
-const CACHE = 'scacco-sprint-v24';
+const CACHE = 'scacco-sprint-v25';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
-  './master.css', './master.js?v=24', './board-tools.js?v=23', './master-data.json', './vendor/chess.js',
+  './master.css', './master.js?v=25', './board-tools.js?v=23', './master-data.json', './vendor/chess.js',
   './engine/stockfish-19-lite-single.js', './engine/stockfish-19-lite-single.wasm',
   './vendor/fonts/archivo-italic-latin-ext.woff2', './vendor/fonts/archivo-italic-latin.woff2',
   './vendor/fonts/archivo-latin-ext.woff2', './vendor/fonts/archivo-latin.woff2',

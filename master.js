@@ -290,6 +290,98 @@ export function createMaster(ui) {
       return '<li><b>'+esc(prefix+' '+score)+'</b> · profondità '+row.depth+' · '+(row.archived?'archivio':'candidata del motore')+'<br><small>'+esc(pv)+'</small></li>';
     }).join('')+'</ul>';
   }
+  let access='', pool='masters', explorerTimer, locked=false, waitUntil=0, loginMessage='', cancelLogin;
+  const stats=new Map();
+  const pools={masters:'Maestri','2000':'2000–2199','2200':'2200–2499',all:'Tutti · Lichess'};
+  const enc64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  async function connectExplorer(){
+    cancelLogin?.();
+    const popup=window.open('about:blank','_blank','popup,width=560,height=680');
+    if(!popup){loginMessage='Consenti le finestre a comparsa per accedere.';render();return;}
+    const random=()=>enc64(crypto.getRandomValues(new Uint8Array(32)));
+    const verifier=random(), state=random(), client_id='scacco-sprint-master';
+    const redirect_uri=new URL('./lichess-return.html',location.href).href;
+    let interval;
+    function cleanup(){clearInterval(interval);window.removeEventListener('message',receive);cancelLogin=null;}
+    async function receive(event){
+      if(event.origin!==location.origin||event.source!==popup||event.data?.type!=='sprint-lichess'||event.data.state!==state)return;
+      cleanup();
+      try{
+        const code=event.data.code;
+        if(!code)throw Error();
+        const r=await fetch('https://lichess.org/api/token',{method:'POST',body:new URLSearchParams({client_id,redirect_uri,code,code_verifier:verifier,grant_type:'authorization_code'})});
+        const data=await r.json();
+        if(!r.ok||!data.access_token)throw Error();
+        access=data.access_token;loginMessage='';
+      }catch{loginMessage='Accesso non completato. Riprova.';}
+      ui.refresh();
+    }
+    cancelLogin=cleanup;
+    window.addEventListener('message',receive);
+    interval=setInterval(()=>{if(popup.closed)cleanup();},1500);
+    try{
+      const code_challenge=enc64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+      popup.location.href='https://lichess.org/oauth?'+new URLSearchParams({response_type:'code',client_id,redirect_uri,state,code_challenge,code_challenge_method:'S256',scope:''});
+    }catch{cleanup();popup.close();loginMessage='Accesso non disponibile. Apri il sito HTTPS.';render();}
+  }
+  function explorerPanel(fen){
+    clearTimeout(explorerTimer);
+    if(access)explorerTimer=setTimeout(readStats,550);
+    return '<div style="text-align:left;margin-top:1rem;border-top:1px solid #89978b66;padding-top:12px"><strong>Statistiche di apertura</strong>'+
+      '<div class="master-tools">'+button(access?'Scollega Lichess':'Collega Lichess','explorer-auth')+
+      button('Copia FEN e apri 365Chess','go365')+'</div>'+
+      (access?'<div style="display:flex;flex-wrap:wrap;gap:4px">'+Object.entries(pools).sort(([a],[b])=>['masters','2000','2200','all'].indexOf(a)-['masters','2000','2200','all'].indexOf(b)).map(([id,label])=>button((pool===id?'✓ ':'')+label,'pool','data-pool="'+id+'" aria-pressed="'+(pool===id)+'"')).join('')+
+      '</div><div id="opening-stats" data-fen="'+esc(fen)+'" role="status">Ricerca…</div>':
+      '<small>'+esc(loginMessage||'Collega Lichess per inviare le posizioni e vedere i risultati. Accesso valido fino alla ricarica della pagina.')+'</small>')+'</div>';
+  }
+  function drawStats(){
+    const box=document.getElementById('opening-stats');
+    if(!box||!access)return;
+    const fen=box.dataset.fen,rows=stats.get(pool+'|'+fen);
+    if(!rows)return;
+    const pvs=cloudOn?archive.get(fen.split(' ').slice(0,4).join(' '))?.pvs:[];
+    let html='';
+    for(const row of rows){
+      const u=row.uci;
+      if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))continue;
+      const m=play(makeChess(fen),u);
+      const counts=[row.white,row.draws,row.black], n=counts.reduce((a,b)=>a+b,0);
+      if(!m||!counts.every(Number.isSafeInteger)||!n)continue;
+      const pv=pvs?.find(p=>p.moves?.split(' ')[0]===u);
+      const score=Number.isInteger(pv?.mate)?'M'+(pv.mate>0?'+':'')+pv.mate:Number.isFinite(pv?.cp)?(pv.cp>0?'+':'')+(pv.cp/100).toFixed(2).replace('.',','):'–';
+      html+='<tr><td>'+button(italian(m.san),'move','data-uci="'+u+'"')+'</td><td>'+n.toLocaleString('it-IT')+'</td>'+counts.map(v=>'<td>'+Math.round(100*v/n)+'%</td>').join('')+'<td>'+esc(score)+'</td></tr>';
+    }
+    box.innerHTML=html?'<div style="overflow:auto"><table style="width:100%;text-align:right;font-size:.87rem"><thead><tr><th>Mossa</th><th>Partite</th><th>1–0</th><th>½</th><th>0–1</th><th>SF</th></tr></thead><tbody>'+html+'</tbody></table></div><small>'+
+      (pool==='masters'?'Partite magistrali. ':pool==='all'?'Tutte le fasce Lichess. ':'Fascia della media dei rating Lichess dei due giocatori. ')+
+      (cloudOn?'SF per il Bianco · – se assente nelle varianti cloud.':'Attiva Lichess Cloud per la colonna SF.')+'</small>':'Nessuna continuazione in questo archivio.';
+  }
+  async function readStats(){
+    const box=document.getElementById('opening-stats');
+    if(!box||!access)return;
+    const fen=box.dataset.fen, id=pool+'|'+fen, token=access;
+    if(stats.has(id)){drawStats();return;}
+    if(locked||Date.now()<waitUntil){
+      if(waitUntil-Date.now()>2000)box.textContent='Limite Lichess. Riprovo tra un minuto.';
+      explorerTimer=setTimeout(readStats,Math.max(500,waitUntil-Date.now()));return;
+    }
+    const query=new URLSearchParams({fen,moves:'12',topGames:'0',recentGames:'0'});
+    if(pool!=='masters'&&pool!=='all')query.set('ratings',pool);
+    locked=true;
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+    try{
+      const response=await fetch('https://explorer.lichess.org/'+(pool==='masters'?'masters':'lichess')+'?'+query,{headers:{Authorization:'Bearer '+token},signal:controller.signal,redirect:'error'});
+      if(access!==token)return;
+      if(response.status===401||response.status===403){access='';loginMessage='Ricollega Lichess per consultare le statistiche.';ui.refresh();return;}
+      if(response.status===429){waitUntil=Date.now()+60000;if(box.isConnected)explorerTimer=setTimeout(readStats,20);return;}
+      if(!response.ok)throw Error();
+      const result=await response.json();
+      if(access!==token)return;
+      if(!Array.isArray(result.moves))throw Error();
+      if(stats.size>=150)stats.delete(stats.keys().next().value);
+      stats.set(id,result.moves);drawStats();
+    }catch{if(box.isConnected)box.innerHTML='Statistiche non disponibili. '+button('Riprova','pool','data-pool="'+pool+'"');}
+    finally{clearTimeout(timeout);locked=false;waitUntil=Math.max(waitUntil,Date.now()+700);}
+  }
   let cloudOn=false, timer, busy=false, resume=0;
   const archive=new Map();
   function cloudPanel(fen) {
@@ -349,7 +441,7 @@ export function createMaster(ui) {
       const html=data?cloudLines(fen,data):'Posizione assente dal cloud.'+local;
       if(archive.size>=200) archive.delete(archive.keys().next().value);
       archive.set(key,data);
-      if(box.isConnected) box.innerHTML=html;
+      if(box.isConnected){box.innerHTML=html;drawStats();}
     } catch {
       if(box.isConnected) box.textContent='Cloud non disponibile.'+local;
     } finally {clearTimeout(limit);busy=false;resume=Math.max(resume,Date.now()+700);}
@@ -396,7 +488,7 @@ export function createMaster(ui) {
         a.candidates.filter(row=>row.archived&&row.uci!==a.original&&row.loss>=65).map(row=>'<br><span class="master-status red">Da rivedere</span> '+esc(italian(row.san))+' · '+row.loss+' centipawn di svantaggio rispetto alla migliore trovata.').join('')+'</p>').join('')+
         (repo.news||[]).map(news=>'<p>'+esc(news.text)+' <a href="'+esc(news.url)+'" target="_blank" rel="noopener noreferrer">'+esc(news.source)+'</a></p>').join('')+'</section>':'')+
       '<div class="master-layout"><section class="card board-card"><div class="board-head">Muove il '+side+'<span>'+f.split(' ')[5]+'.</span></div>'+markup+
-      ui.toolbar(f,navigation)+(!playing?cloudPanel(f):'')+
+      ui.toolbar(f,navigation)+(!playing?cloudPanel(f)+explorerPanel(f):'')+
       (promotion?'<div class="master-tools">'+['q','r','b','n'].map((piece,i)=>button(['Donna','Torre','Alfiere','Cavallo'][i],'promotion','data-piece="'+piece+'"')).join('')+'</div>':'')+
       '<p role="status">'+esc(notice)+'</p>'+(practice&&!practice.personal?'<div class="master-tools">'+button(practice.done?'Nuova posizione':'Riparti','start')+(playing?button('Mostra continuazioni','reveal'):'')+'</div>':'')+'</section>'+
       '<section class="card panel"><h2>'+esc(chapter?.title || item?.name || anchor?.name || 'Varianti')+'</h2>'+
@@ -464,6 +556,18 @@ export function createMaster(ui) {
       case 'center': treeRoot=current();break;
       case 'reveal': record('reveal'); practice.done=true;notice='Aggiunta al ripasso.';break;
       case 'start': start(mode==='candidate'&&practice?.done?null:anchor);break;
+      case 'go365':{
+        const fen=game.fen();
+        const copy=navigator.clipboard?.writeText(fen);
+        window.open('https://www.365chess.com/search_position.php','_blank','noopener,noreferrer');
+        if(copy)copy.then(()=>ui.notify('FEN copiata. Scegli Import FEN su 365Chess.'),()=>window.prompt('Copia la FEN',fen));
+        else window.prompt('Copia la FEN',fen);
+        return;
+      }
+      case 'explorer-auth':
+        if(access){access='';stats.clear();render();}else connectExplorer();
+        return;
+      case 'pool': if(Object.hasOwn(pools,d.pool)){pool=d.pool;render();}return;
       case 'cloud': cloudOn=!cloudOn;render();return;
       case 'engine': engine(game.fen());return;
       case 'export': {
